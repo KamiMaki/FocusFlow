@@ -7,3 +7,4 @@ dist/
 *.png
 # data/ holds your real records — keep it out of git but keep the folder
 /data/*.json
+coverage/
