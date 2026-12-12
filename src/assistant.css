@@ -1,0 +1,38 @@
+.ai-reports {
+  max-width: 920px;
+  margin: 28px auto;
+  padding: clamp(16px, 3vw, 32px);
+}
+.ai-stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.ai-stack .muted {
+  font-size: .875rem;
+}
+.ai-stack .ai-stack {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  gap: 8px;
+}
+.ai-generate {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--selected);
+  color: var(--secondary);
+  font-size: .875rem;
+}
+.ai-generate .secondary {
+  background: var(--surface);
+}
+.ai-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
