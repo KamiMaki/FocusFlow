@@ -143,3 +143,4 @@
  .focus-title{width:70%}
  .filters select{min-width:96px}
 }
+.references{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:14px;overflow-wrap:anywhere}

@@ -405,6 +405,7 @@ export function transition(input, action, now = Date.now()) {
         notifiedAt: null,
         sourceIdeaId: action.sourceIdeaId ?? null,
         session: action.session ?? null,
+          artifacts: action.artifacts ?? [],
         id: newId(),
         title: action.title.trim(),
         project: action.project || "未分類",
@@ -530,6 +531,7 @@ export function transition(input, action, now = Date.now()) {
           sourceIdeaId: idea.id,
           steps: action.steps ?? idea.steps,
           session: action.session ?? idea.session,
+            artifacts: action.artifacts ?? idea.artifacts,
         },
         now,
       );

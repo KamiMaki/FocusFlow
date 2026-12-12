@@ -64,6 +64,12 @@ function Modal({ title, children, onClose, wide = false }) {
   );
 }
 
+function Artifacts({task}){
+  if(!task.artifacts?.length) return null;
+  return <div className="references">{task.artifacts.map((value,i)=>
+    /^https?:\/\//i.test(value)?<a key={i} href={value} title={value} target="_blank" rel="noopener noreferrer">產物 {i+1}</a>:<span key={i}>{value}</span>)}</div>
+}
+
 function FinishForm({ task, elapsed, onSave }) {
   const [summary, setSummary] = useState(task.summary || "");
   const [adjust, setAdjust] = useState(task.adjust || "");
@@ -365,7 +371,7 @@ function History({ data, now }) {
               <span className="muted">
                 {t.project} · {t.done ? "已完成" : "進行中"}
               </span>
-              <Metadata item={t}/>
+              <Metadata item={t}/><Artifacts task={t}/>
               {t.steps?.map((step,i)=><p key={i}>{step.done?"✓":"○"} {step.text}</p>)}
               {t.summary && <p>{t.summary}</p>}
               {t.adjust && <p>待調整 · {t.adjust}</p>}
@@ -1140,6 +1146,7 @@ export default function App() {
                       <Icon name="plus" size={18} />
                     </button>
                   </form>
+                  <Artifacts task={current}/>
                   {(current.steps || []).map((s, i) => (
                     <div className="step-row" key={i}>
                       <label><input type="checkbox" checked={!!s.done} onChange={()=>send({type:"updateTask",id:current.id,patch:{steps:current.steps.map((v,j)=>i===j?{...v,done:!v.done,completedAt:v.done?null:Date.now()}:v)}})}/><span>{s.text}</span></label>
@@ -1371,7 +1378,7 @@ export default function App() {
             </>
           )}
           {modal.type==="planner" && <Planner data={data} send={send} task={data.tasks.find(t=>t.id===modal.taskId)} idea={data.ideas.find(i=>i.id===modal.ideaId)} onClose={()=>{if(modal.ideaId)setTab("tasks");close()}}/>}
-          {modal.type==="record" && <div className="record"><h2>{modal.item.title||modal.item.text}</h2><Metadata item={modal.item}/>{modal.item.steps?.map((s,i)=><p key={i}>{s.done?"✓":"○"} {s.text}</p>)}<p>{modal.item.note}</p><p>{modal.item.summary}</p><p>{modal.item.adjust}</p>{modal.item.completedAt&&<p>完成於 {new Date(modal.item.completedAt).toLocaleString("zh-TW")}</p>}</div>}
+          {modal.type==="record" && <div className="record"><h2>{modal.item.title||modal.item.text}</h2><Metadata item={modal.item}/><Artifacts task={modal.item}/>{modal.item.steps?.map((s,i)=><p key={i}>{s.done?"✓":"○"} {s.text}</p>)}<p>{modal.item.note}</p><p>{modal.item.summary}</p><p>{modal.item.adjust}</p>{modal.item.completedAt&&<p>完成於 {new Date(modal.item.completedAt).toLocaleString("zh-TW")}</p>}</div>}
           {modal.type==="reminders" && (!reminders.length?<p>目前沒有到期的提醒。</p>:reminders.map(item=>{
             const kind=due.includes(item)?"idea":"task";
             return <article key={kind+item.id} className="idea-item"><p>{item.title||item.text}</p><div className="idea-actions">

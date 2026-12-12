@@ -119,16 +119,18 @@ export function Planner({ data, send, idea, task, onClose }) {
   const title = task?.title || idea?.text;
   const [draft, setDraft] = useState("");
   const [session, setSession] = useState(task?.session || idea?.session || null);
+  const [references,setReferences]=useState((task?.artifacts||[]).join("\n"));
   const save = () => {
+    const artifacts=[...new Set(references.split("\n").map(s=>s.trim()).filter(Boolean))];
     const steps = planSteps(draft);
     if (task) {
       send({
         type: "updateTask",
         id: task.id,
-        patch: { session, steps: [...(task.steps || []), ...steps] },
+        patch: { session, artifacts, steps: [...(task.steps || []), ...steps] },
       });
     } else {
-      send({ type: "promote", id: idea.id, steps: [...(idea.steps || []), ...steps], session });
+      send({ type: "promote", id: idea.id, steps: [...(idea.steps || []), ...steps], session, artifacts });
     }
     onClose();
   };
@@ -149,6 +151,9 @@ export function Planner({ data, send, idea, task, onClose }) {
       >
         AI 建議步驟
       </Generate>
+      <label>相關產物
+        <textarea rows={2} value={references} onChange={e=>setReferences(e.target.value)} placeholder="OpenChamber 網址、文件或檔案路徑，每行一筆。只保存在本機。"/>
+      </label>
       <SessionPicker session={session} setSession={setSession} />
       <button type="button" className="primary" onClick={save}>
         {task ? "儲存計畫" : "建立任務與步驟"}
