@@ -25,6 +25,17 @@ export const newId = () =>
   globalThis.crypto?.randomUUID?.() ||
   `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
+export const DEFAULT_KINDS = ["工作","個人","溝通"];
+
+function registerOptions(data, item) {
+  const result = {};
+  if (item.project && !data.projects.includes(item.project))
+    result.projects = [...data.projects,item.project];
+  if (item.kind && !data.kinds.includes(item.kind))
+    result.kinds = [...data.kinds,item.kind];
+  return result;
+}
+
 const planningFields = (item = {}) => ({
   kind: item.kind || "工作",
   priority: item.priority || "中",
@@ -72,11 +83,15 @@ export function normalizeData(raw, now = Date.now()) {
     ...idea,
     ...planningFields(idea),
   }));
+  data.documents = raw.documents || [];
+  data.kinds = [...new Set([...DEFAULT_KINDS,...(raw.kinds || []),...data.tasks.map(t=>t.kind),...data.ideas.map(i=>i.kind)])].filter(Boolean);
   data.projects = [
     ...new Set([
       "未分類",
       ...(raw.projects || []),
       ...data.tasks.map((t) => t.project),
+      ...data.ideas.map(i=>i.project),
+      ...data.documents.map(d=>d.project),
     ]),
   ].filter(Boolean);
   if (!data.tasks.some((t) => t.id === data.currentId && !t.done))
@@ -417,6 +432,7 @@ export function transition(input, action, now = Date.now()) {
       };
       return {
         ...data,
+        ...registerOptions(data,task),
         tasks: [...data.tasks, task],
         currentId: data.currentId ?? task.id,
       };
@@ -424,6 +440,7 @@ export function transition(input, action, now = Date.now()) {
     case "updateTask":
       return {
         ...data,
+        ...registerOptions(data,action.patch),
         tasks: data.tasks.map((t) =>
           t.id === action.id ? updateSchedule(t, action.patch) : t,
         ),
@@ -451,7 +468,7 @@ export function transition(input, action, now = Date.now()) {
       return { ...data, tasks };
     }
     case "capture":
-      return { ...data, ideas: [action.idea, ...data.ideas] };
+      return { ...data, ...registerOptions(data, action.idea), ideas: [action.idea, ...data.ideas] };
     case "ideaDone":
       return {
         ...data,
@@ -499,10 +516,12 @@ export function transition(input, action, now = Date.now()) {
       const patch = action.patch ?? action;
       return {
         ...data,
+        ...registerOptions(data,patch),
         ideas: data.ideas.map((i) =>
           i.id === action.id
             ? updateSchedule(i, {
                 ...planningFields({ ...i, ...patch }),
+                project: patch.project ?? i.project,
                 text: patch.text ?? i.text,
                 reminder: patch.reminder,
                 readyAt: patch.readyAt,
@@ -526,7 +545,7 @@ export function transition(input, action, now = Date.now()) {
         {
           type: "addTask",
           title: idea.text,
-          project: "來自 Idea",
+          project: idea.project || "未分類",
           ...planningFields(idea),
           sourceIdeaId: idea.id,
           steps: action.steps ?? idea.steps,
@@ -537,7 +556,6 @@ export function transition(input, action, now = Date.now()) {
       );
       return {
         ...data,
-        projects: [...new Set([...data.projects, "來自 Idea"])],
         ideas: data.ideas.map((i) =>
           i.id === idea.id ? { ...i, done: true, completedAt: now } : i,
         ),

@@ -253,7 +253,7 @@ describe("distraction reminders and planning", () => {
     d = transition(d, { type: "promote", id: idea.id }, baseTime);
     d = transition(d, { type: "promote", id: idea.id }, baseTime);
     expect(d.tasks.filter((t) => t.title === "買東西")).toHaveLength(1);
-    expect(d.projects).toContain("來自 Idea");
+    expect(d.tasks.at(-1).project).toBe("未分類");
     expect(dueIdeas(d, baseTime)).toHaveLength(0);
   });
   it("migrates legacy ideas without inventing reminders or losing old elapsed time", () => {
@@ -285,4 +285,20 @@ it("stops timing for the completion dialog without counting an interruption", ()
   expect(d.pauses).toHaveLength(0);
   expect(d.timer.running).toBe(false);
   expect(transition(d,{type:"complete",id:d.currentId},baseTime+90000).tasks[0].totalSec).toBe(60);
+});
+
+describe("shared workspace options", () => {
+  it("registers a new project and kind from the inbox, preserving both on promotion", () => {
+    let data = setup();
+    const idea = {...createIdea("整理驗收清單","none","",data,baseTime),project:"帳務",kind:"驗收"};
+    data = transition(data,{type:"capture",idea},baseTime);
+    expect(data.projects).toContain("帳務");
+    expect(data.kinds).toContain("驗收");
+    data = transition(data,{type:"promote",id:idea.id},baseTime);
+    expect(data.tasks.at(-1)).toMatchObject({project:"帳務",kind:"驗收"});
+    expect(data.projects).not.toContain("來自 Idea");
+    data=transition(data,{type:"updateTask",id:data.currentId,patch:{project:"後台",kind:"維運"}},baseTime);
+    expect(data.projects).toContain("後台");
+    expect(data.kinds).toContain("維運");
+  });
 });
