@@ -279,3 +279,10 @@ describe("distraction reminders and planning", () => {
     expect(summary).toEqual({ spent: 10, remaining: 65, budget: 60, over: 15 });
   });
 });
+
+it("stops timing for the completion dialog without counting an interruption", () => {
+  const d = transition(start(setup()), { type: "pause", silent: true }, baseTime+60000);
+  expect(d.pauses).toHaveLength(0);
+  expect(d.timer.running).toBe(false);
+  expect(transition(d,{type:"complete",id:d.currentId},baseTime+90000).tasks[0].totalSec).toBe(60);
+});

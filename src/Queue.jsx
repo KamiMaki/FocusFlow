@@ -14,14 +14,14 @@ export function Metadata({item}) {
   </span>;
 }
 
-export function Queue({data,send,setModal,tab,setTab,now}) {
+export function Queue({data,send,setModal,tab,setTab,now,quiet}) {
   const [query,search]=useState("");
   const [project,setProject]=useState("");
   const [sort,setSort]=useState("");
   const [done,setDone]=useState(false);
   const ideas=tab==="ideas";
   const records=ideas?data.ideas:data.tasks;
-  const due=ideas?dueIdeas(data,now):dueTasks(data,now);
+  const due=quiet?[]:ideas?dueIdeas(data,now):dueTasks(data,now);
   const activeProject=data.projects.includes(project)?project:"";
   const items=records.filter(item=>!!item.done===done && (ideas || !activeProject || item.project===activeProject)
     && query.toLowerCase().trim().split(/\s+/).every(word=>[item.title,item.text,item.note,item.project,item.kind,item.priority,item.targetDate,...(item.tags||[]).map(t=>"#"+t),...item.steps?.map(s=>s.text)||[]].join(" ").toLowerCase().includes(word)));

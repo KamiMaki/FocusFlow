@@ -65,8 +65,8 @@ function Modal({ title, children, onClose, wide = false }) {
 }
 
 function FinishForm({ task, elapsed, onSave }) {
-  const [summary, setSummary] = useState("");
-  const [adjust, setAdjust] = useState("");
+  const [summary, setSummary] = useState(task.summary || "");
+  const [adjust, setAdjust] = useState(task.adjust || "");
   return (
     <form
       onSubmit={(e) => {
@@ -1012,18 +1012,19 @@ export default function App() {
                                 ? "繼續專注"
                                 : "開始專注"}
                           </button>
-                          <button
+                        </>
+                      )}
+                      {!isBreak && current && (                          <button
                             className="secondary"
                             onClick={() => {
-                              send({ type: "pause" });
+                              send({ type: "pause", silent:true });
                               setModal({ type: "finish", id: current.id });
                             }}
                           >
                             <Icon name="check" size={18} />
                             完成任務
                           </button>
-                        </>
-                      )}
+ )}
                     </div>
                     {current && !isBreak && (
                       <div className="focus-foot">
@@ -1178,7 +1179,7 @@ export default function App() {
               )}
             </section>
             {!focusMode && <div className="rail">
-              <Queue key={tab} {...{data,send,setModal,tab,setTab,now}}/>
+              <Queue key={tab} {...{data,send,setModal,tab,setTab,now,quiet}}/>
               <section className="panel budget">
                 <div><h2>今日投入</h2><button className="text-button" onClick={()=>setModal({type:"settings"})}>{Math.round(plan.spent)} / {plan.budget} 分鐘</button></div>
                 <progress aria-label="今日投入" max={plan.budget} value={Math.min(plan.spent,plan.budget)}/>

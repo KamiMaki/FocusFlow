@@ -311,7 +311,7 @@ export function transition(input, action, now = Date.now()) {
           startedAt: null,
         },
         pauses:
-          data.timer.phase === "focus"
+          !action.silent && data.timer.phase === "focus"
             ? [
                 {
                   time: nowHM(new Date(now)),
