@@ -23,7 +23,7 @@ import {TaskForm,CaptureForm} from "./Forms.jsx";
 import {Reports,Planner,ModelSettings} from "./Assistant.jsx";
 import {Queue,Metadata} from "./Queue.jsx";
 import {dueTasks} from "./model.js";
-import "./dashboard.css";
+import {Lake} from "./Lake.jsx";import "./dashboard.css";
 
 const minutes = (sec) => `${Math.round(sec / 60)} 分`;
 const isComposing = (e) =>
@@ -869,7 +869,7 @@ export default function App() {
               <div
                 className={`panel focus-card ${isBreak ? "break-card" : ""}`}
               >
-                <div className="focus-card-top">
+                <Lake/><div className="focus-card-top">
                   <span className="eyebrow"><i/>
                     {isBreak
                       ? "休息時間"
@@ -1408,3 +1408,4 @@ export default function App() {
     </div>
   );
 }
+
