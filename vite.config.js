@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defaultData } from "./src/seed.js";
 import { todayKey } from "./src/logic.js";
+import { openCodeAPI } from "./server/opencode.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, "data");
@@ -37,6 +38,7 @@ function readBody(req) {
 // middleware intercepts /api/data before any other plugin can touch it.
 function dataApiPlugin() {
   function configure(server) {
+    server.middlewares.use("/api/opencode", openCodeAPI());
     server.middlewares.use("/api/data", async (req, res) => {
       try {
         if (req.method === "GET") {

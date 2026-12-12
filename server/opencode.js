@@ -1,0 +1,189 @@
+import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdtemp, rmdir } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
+import { promisify } from "node:util";
+
+const execute = promisify(execFile);
+const modelId = /^\w[\w.-]*\/[\w.:/+@-]+$/;
+const agent = "focusflow-text";
+
+// Windows npm installs a .cmd shim. Resolve its native binary so user input
+// never reaches a shell, and a timeout stops the actual CLI process.
+function executable() {
+  if (process.env.OPENCODE_BIN_PATH) return process.env.OPENCODE_BIN_PATH;
+  if (process.platform !== "win32") return "opencode";
+  for (const dir of process.env.PATH.split(delimiter).filter(Boolean)) {
+    const binary = join(dir, "opencode.exe");
+    if (existsSync(binary)) return binary;
+    for (const suffix of ["-baseline", ""]) {
+      const name = "opencode-windows-" + process.arch + suffix;
+      const installed = join(
+        dir,
+        "node_modules/opencode-ai/node_modules",
+        name,
+        "bin/opencode.exe",
+      );
+      if (existsSync(installed)) return installed;
+    }
+  }
+  return "opencode.exe";
+}
+
+export async function runCLI(args, prompt = "") {
+  const cwd = await mkdtemp(join(tmpdir(), "focusflow-"));
+  try {
+    const binary = executable();
+    const options = {
+      cwd,
+      windowsHide: true,
+      timeout: 20000,
+      maxBuffer: 2 ** 20,
+      env: {
+        ...process.env,
+        OPENCODE_AUTO_SHARE: "false",
+        OPENCODE_DISABLE_AUTOUPDATE: "1",
+        OPENCODE_DISABLE_PROJECT_CONFIG: "1",
+        OPENCODE_DISABLE_CLAUDE_CODE: "1",
+        OPENCODE_CONFIG_CONTENT: JSON.stringify({
+          share: "disabled",
+          agent: {
+            [agent]: { mode: "primary", steps: 1, permission: { "*": "deny" } },
+          },
+        }),
+      },
+    };
+    if (prompt) {
+      // v2 changed the permissions schema. Fail closed on unsupported versions.
+      const version = await execute(binary, ["--version"], options);
+      if (!/^1\.(?:[2-9]|\d{2,})\./.test(version.stdout.trim()))
+        throw new Error("version");
+    }
+    const result = execute(binary, args, {
+      ...options,
+      timeout: prompt ? 120000 : 20000,
+    });
+    result.child.stdin?.on("error", () => {}).end(prompt);
+    return (await result).stdout.trim();
+  } finally {
+    await rmdir(cwd).catch(() => {});
+  }
+}
+
+function sameOrigin(req) {
+  const { host, origin } = req.headers;
+  const remote = req.socket.remoteAddress;
+  if (!["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(remote)) return false;
+  if (!/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host)) return false;
+  if (
+    req.headers["sec-fetch-site"] &&
+    req.headers["sec-fetch-site"] !== "same-origin"
+  )
+    return false;
+  if (!origin) return req.method === "GET";
+  return origin === (req.socket.encrypted ? "https://" : "http://") + host;
+}
+
+function answer(output) {
+  const parts = [];
+  for (const line of output.split(/\r?\n/)) {
+    if (!line.startsWith("{")) continue;
+    const event = JSON.parse(line);
+    if (event.type === "error") throw new Error("generation");
+    if (event.type === "text" && typeof event.part?.text === "string")
+      parts.push(event.part.text);
+  }
+  if (!parts.join("").trim()) throw new Error("empty");
+  return parts.join("\n").trim();
+}
+
+// The CLI's session list is scoped to a project in some releases. Only read
+// metadata with a constant query so the UI can link work across projects.
+const sessionsSQL =
+  "SELECT id, title, directory FROM session WHERE parent_id IS NULL AND time_archived IS NULL ORDER BY time_updated DESC LIMIT 50";
+
+export function openCodeAPI(run = runCLI) {
+  let busy = false;
+  return async (req, res) => {
+    function reply(status, body) {
+      res.writeHead(status, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+      });
+      res.end(JSON.stringify(body));
+    }
+    if (!sameOrigin(req))
+      return reply(403, { error: "請從本機 FocusFlow 開啟。" });
+    try {
+      if (req.method === "GET" && req.url === "/models") {
+        const output = await run(["models"]);
+        return reply(200, {
+          models: output.split(/\r?\n/).filter((id) => modelId.test(id)),
+        });
+      }
+      if (req.method === "GET" && req.url === "/sessions") {
+        const rows = JSON.parse(
+          await run(["db", sessionsSQL, "--format", "json"]),
+        );
+        return reply(200, {
+          sessions: rows.map(({ id, title, directory }) => ({
+            id,
+            title,
+            directory,
+          })),
+        });
+      }
+      if (req.method !== "POST" || req.url !== "/generate")
+        return reply(404, { error: "找不到指定操作。" });
+      if (!/^application\/json(?:;|$)/i.test(req.headers["content-type"]))
+        return reply(415, { error: "請使用 JSON 格式。" });
+      let raw = "";
+      req.setEncoding("utf8");
+      for await (const chunk of req) {
+        raw += chunk;
+        if (raw.length > 64000)
+          return reply(413, { error: "內容過長，請縮短後再試。" });
+      }
+      let body;
+      try {
+        body = JSON.parse(raw);
+      } catch {
+        return reply(400, { error: "JSON 格式錯誤。" });
+      }
+      const { model = "", prompt } = body ?? {};
+      if (
+        typeof prompt !== "string" ||
+        !prompt.trim() ||
+        typeof model !== "string" ||
+        !modelId.test(model)
+      )
+        return reply(400, {
+          error: "請輸入內容並確認模型格式為 provider/model。",
+        });
+      if (busy) return reply(409, { error: "OpenCode 正在整理，請稍候。" });
+      busy = true;
+      try {
+        const args = [
+          "run",
+          "--agent",
+          agent,
+          "--title",
+          "FocusFlow",
+          "--format",
+          "json",
+        ];
+        args.push("--model", model);
+        return reply(200, { text: answer(await run(args, prompt)) });
+      } finally {
+        busy = false;
+      }
+    } catch (error) {
+      const message =
+        error.message === "version"
+          ? "此整合需要 OpenCode 1.2.x 或較新的 1.x 版本。"
+          : "OpenCode 未能完成操作，請確認 CLI、登入狀態與模型設定。";
+      return reply(502, { error: message });
+    }
+  };
+}
