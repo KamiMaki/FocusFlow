@@ -129,18 +129,19 @@
  .queue-tabs button{font-size:14px;gap:4px}
  .focus-foot{font-size:12px}
 }
-.focus-card::before{content:"";position:absolute;z-index:-1;width:clamp(32px,3.6vw,52px);aspect-ratio:1;border-radius:50%;background:var(--orb);left:81%;top:33%;transform:translate(-50%,-50%)}
+.focus-card::after{content:"";position:absolute;z-index:-1;width:clamp(32px,3.6vw,52px);aspect-ratio:1;border-radius:50%;background:var(--orb);left:81%;top:33%;transform:translate(-50%,-50%)}
 .filters select{min-width:105px}
 .focus-title{width:52%}
 .focus-title h2{font-size:clamp(18px,1.6vw,23px)}
 .focus-title,.focus-empty,.timer-message{overflow-wrap:anywhere}
 @media(max-width:1000px){
- .focus-card::before{left:86.6%}
+ .focus-card::after{left:86.6%}
  .focus-title{width:62%}
 }
 @media(max-width:480px){
- .focus-card::before{width:25px;left:90%}
+ .focus-card::after{width:25px;left:90%}
  .focus-title{width:70%}
  .filters select{min-width:96px}
 }
 .references{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:14px;overflow-wrap:anywhere}
+
