@@ -183,3 +183,10 @@ describe('applyRollover', () => {
     expect(out.tasks).toEqual([]);
   });
 });
+
+it("keeps records older than 90 days",()=>{
+  const history=Array.from({length:90},(_,i)=>({date:String(i)}));
+  const next=applyRollover({activeDate:"2026-12-11",history},"2026-12-12");
+  expect(next.history).toHaveLength(91);
+  expect(next.history.at(-1)).toEqual({date:"89"});
+});

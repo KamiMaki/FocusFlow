@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -98,6 +99,8 @@ function dataApiPlugin() {
           }
           // Rename on the same filesystem prevents interrupted writes from
           // leaving a half-written JSON file behind.
+          // Reject stale snapshots from other tabs on every successful save.
+          parsed.rev = randomUUID();
           const temporaryFile = DATA_FILE + ".tmp";
           fs.writeFileSync(
             temporaryFile,
@@ -106,6 +109,7 @@ function dataApiPlugin() {
           );
           fs.renameSync(temporaryFile, DATA_FILE);
           res.setHeader("Content-Type", "application/json; charset=utf-8");
+          res.setHeader("X-FocusFlow-Rev", parsed.rev);
           res.end(JSON.stringify({ ok: true }));
           return;
         }

@@ -92,3 +92,18 @@ describe("reliable local saves", () => {
     expect(fetch).toHaveBeenCalled();
   });
 });
+
+it("sends the last confirmed revision with queued changes", async()=>{
+  const fetch=vi.fn().mockResolvedValue({ok:true,status:200,headers:new Headers({"X-FocusFlow-Rev":"current"})});
+  vi.stubGlobal("fetch",fetch);
+  try{
+    const saver=createSaver();
+    saver.schedule({rev:"first",tasks:[]});
+    saver.flush();
+    await microtasks();
+    saver.schedule({rev:"first",tasks:[{title:"new"}]});
+    saver.flush();
+    await microtasks();
+    expect(JSON.parse(fetch.mock.calls[1][1].body).rev).toBe("current");
+  }finally{vi.unstubAllGlobals()}
+});

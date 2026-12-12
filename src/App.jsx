@@ -193,6 +193,17 @@ function ProjectRow({ project, projects, send }) {
   );
 }
 
+function Backup({data}){
+  function download(){
+    const link=document.createElement("a");
+    link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+    link.download="FocusFlow-"+data.activeDate+".json";
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  }
+  return <button className="secondary" onClick={download}>下載本頁 JSON 備份</button>
+}
+
 function Settings({ data, send, notice }) {
   const [permission, setPermission] = useState(() =>
     typeof Notification === "undefined"
@@ -213,7 +224,7 @@ function Settings({ data, send, notice }) {
   };
   const update = (patch) => send({ type: "settings", patch });
   return (
-    <div className="settings-content"><ModelSettings data={data} send={send}/>
+    <div className="settings-content"><ModelSettings data={data} send={send}/><Backup data={data}/>
       <div className="form-grid">
         <label>
           每段專注
@@ -597,7 +608,7 @@ export default function App() {
           const next = normalizeData(raw);
           dataRef.current = next;
           setData(next);
-          saver.current.schedule(next);
+          if (JSON.stringify(raw)!==JSON.stringify(next)) saver.current.schedule(next);
         }
       })
       .catch(() => {
@@ -832,9 +843,10 @@ export default function App() {
         <div className="save-error" role="alert">
           <span>
             {saveStatus === "stale"
-              ? "資料已在其他地方重置。請先複製未存內容，再重新載入。"
+              ? "其他分頁或本機檔案有更新，已停止存檔。請下載本頁備份，再重新載入。"
               : "目前尚未存檔，內容仍保留在頁面中。"}
           </span>
+          <Backup data={data}/>
           {saveStatus === "error" && (
             <button className="secondary" onClick={() => saver.current.retry()}>
               重試儲存

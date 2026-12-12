@@ -12,6 +12,7 @@ export function createSaver(delay = 500, onStatus = () => {}) {
   let pending = null;
   let inflight = null;
   let stale = false;
+  let revision;
   let failed = false;
   let flushRequested = false;
   let firstPendingAt = null;
@@ -29,7 +30,7 @@ export function createSaver(delay = 500, onStatus = () => {}) {
     onStatus("saving");
     // keepalive supports small writes on navigation. Larger snapshots are
     // ordinary fetches: beforeunload warns while an unconfirmed write remains.
-    const body = JSON.stringify(snapshot);
+    const body = JSON.stringify(revision ? { ...snapshot, rev: revision } : snapshot);
     const request = fetch("/api/data", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -45,6 +46,7 @@ export function createSaver(delay = 500, onStatus = () => {}) {
         return;
       }
       if (!res.ok) throw new Error("save failed: " + res.status);
+      revision = res.headers?.get("X-FocusFlow-Rev") || revision;
       onStatus(pending == null ? "saved" : "saving");
     } catch {
       pending = pending ?? snapshot;

@@ -201,7 +201,7 @@ export function applyRollover(data, key = todayKey()) {
   return {
     ...data,
     activeDate: key,
-    history: [snapshot, ...(data.history || [])].slice(0, 90),
+    history: [snapshot, ...(data.history || [])],
     tasks: carried,
     pauses: [],
     currentId: carried.length ? carried[0].id : null,
