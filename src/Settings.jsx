@@ -1,94 +1,50 @@
 import React, { useState } from "react";
 import { ModelSettings } from "./Assistant.jsx";
-export function ProjectManager({ data, send }) {
-  const [name, setName] = useState("");
-  const [error, setError] = useState("");
-  return (
-    <>
-      <p className="help">移除專案時，任務會保留在「未分類」。</p>
-      <div className="project-list">
-        {data.projects.map((project) => (
-          <ProjectRow
-            key={project}
-            project={project}
-            projects={data.projects}
-            send={send}
-          />
-        ))}
-      </div>
-      <form
-        className="inline-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const value = name.trim();
-          if (!value) return;
-          if (data.projects.includes(value)) {
-            setError("已經有這個專案了。");
-            return;
-          }
-          send({
-            type: "patch",
-            patch: { projects: [...data.projects, value], newTaskProj: value },
-          });
-          setName("");
-          setError("");
-        }}
-      >
-        <label className="grow">
-          新增專案
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={60}
-            required
-          />
-        </label>
-        <button className="secondary" disabled={!name.trim()}>
-          新增
-        </button>
-      </form>
-      {error && (
-        <p role="alert" className="form-error">
-          {error}
-        </p>
-      )}
-    </>
-  );
-}
-function ProjectRow({ project, projects, send }) {
-  const [name, setName] = useState(project);
-  const invalid =
-    !name.trim() || (name.trim() !== project && projects.includes(name.trim()));
-  return (
-    <div className="project-row">
-      <input
-        aria-label={`專案名稱：${project}`}
-        value={name}
-        disabled={project === "未分類"}
-        onChange={(e) => setName(e.target.value)}
-        maxLength={60}
-      />
-      {project !== "未分類" && (
-        <>
-          <button
-            className="text-button"
-            disabled={invalid || name === project}
-            onClick={() =>
-              send({ type: "renameProject", oldName: project, name })
-            }
-          >
-            儲存
-          </button>
-          <button
-            className="text-button"
-            onClick={() => send({ type: "removeProject", name: project })}
-          >
-            移除
-          </button>
-        </>
-      )}
+import { DEFAULT_KINDS } from "./model.js";
+
+export function ProjectManager({data,send}) {
+  const [project,setProject]=useState(true);
+  const label=project?"專案":"類別";
+  const list=project?"projects":"kinds";
+  const [name,setName]=useState("");
+  const value=name.trim();
+  const duplicate=data[list].includes(value);
+  return <>
+    <div className="segmented">
+      {["專案","類別"].map(v=><button key={v} className={v===label?"selected":""} aria-pressed={v===label} onClick={()=>{setProject(v==="專案");setName("")}}>{v}</button>)}
     </div>
-  );
+    <form className="inline-form" onSubmit={e=>{
+      e.preventDefault();
+      if(!value||duplicate)return;
+      send({type:"patch",patch:{[list]:[...data[list],value],...(project?{newTaskProj:value}:{})}});
+      setName("");
+    }}>
+      <label className="grow">新增{label}<input value={name} onChange={e=>setName(e.target.value)} maxLength={60} required/></label>
+      <button className="secondary" disabled={!value||duplicate}>新增</button>
+    </form>
+    {duplicate && <p className="form-error" role="alert">已經有這個{label}了。</p>}
+    <p className="help">{project?"移除專案後，任務、想法和文件會移到「未分類」。":"移除自訂類別後，任務和想法會改為「工作」。"}歷史快照保留原名。</p>
+    <div className="project-list">
+      {data[list].map(v=><OptionRow key={label+v} {...{project,label,send}} initial={v} options={data[list]}/>)}
+    </div>
+  </>
+}
+function OptionRow({project,label,initial,options,send}){
+  const [name,setName]=useState(initial);
+  const [confirm,setConfirm]=useState(false);
+  const locked=project?initial==="未分類":DEFAULT_KINDS.includes(initial);
+  const invalid=!name.trim()||options.includes(name.trim());
+  const field=project?"Project":"Kind";
+  return <div className="project-row">
+    <input aria-label={label+"名稱 "+initial} value={name} disabled={locked||confirm} onChange={e=>setName(e.target.value)} maxLength={60}/>
+    {locked?<span className="muted">內建</span>:confirm?<>
+      <button className="text-button" onClick={()=>setConfirm(false)}>取消</button>
+      <button className="text-button" onClick={()=>send({type:"remove"+field,name:initial})}>確定移除</button>
+    </>:<>
+      <button className="text-button" disabled={invalid} onClick={()=>send({type:"rename"+field,oldName:initial,name})}>儲存</button>
+      <button className="text-button" onClick={()=>setConfirm(true)}>移除</button>
+    </>}
+  </div>
 }
 
 export function Backup({ data }) {

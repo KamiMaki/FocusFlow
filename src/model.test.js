@@ -302,3 +302,21 @@ describe("shared workspace options", () => {
     expect(data.kinds).toContain("維運");
   });
 });
+
+it("reassigns active references when managing a project or category and preserves original history",()=>{
+  let data=setup();
+  data=transition(data,{type:"addTask",title:"測試",project:"P",kind:"QA"},baseTime);
+  data={...data,documents:[{title:"案例",project:"P",kind:"測試案例"}],ideas:[{text:"草稿",project:"P",kind:"QA"}],history:[{date:"2025-01-21",tasks:[{project:"P"}]}]};
+  data=transition(data,{type:"renameProject",oldName:"P",name:"Q"},baseTime);
+  expect(data.documents[0].project).toBe("Q");
+  expect(data.ideas[0].project).toBe("Q");
+  data=transition(data,{type:"renameKind",oldName:"QA",name:"品質"},baseTime);
+  expect(data.ideas[0].kind).toBe("品質");
+  expect(data.tasks.at(-1).kind).toBe("品質");
+  data=transition(data,{type:"removeProject",name:"Q"},baseTime);
+  data=transition(data,{type:"removeKind",name:"品質"},baseTime);
+  expect(data.documents[0]).toMatchObject({project:"未分類",kind:"測試案例"});
+  expect(data.ideas[0]).toMatchObject({project:"未分類",kind:"工作"});
+  expect(data.history[0].tasks[0].project).toBe("P");
+  expect(transition(data,{type:"removeKind",name:"個人"},baseTime).kinds).toContain("個人");
+});

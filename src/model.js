@@ -561,30 +561,28 @@ export function transition(input, action, now = Date.now()) {
         ),
       };
     }
-    case "renameProject": {
-      const name = action.name.trim();
-      if (action.oldName === "未分類" || !name || data.projects.includes(name))
-        return data;
+    case "renameProject":
+    case "removeProject":
+    case "renameKind":
+    case "removeKind": {
+      const project=action.type.endsWith("Project");
+      const field=project?"project":"kind";
+      const list=project?"projects":"kinds";
+      const removing=action.type.startsWith("remove");
+      const old=removing?action.name:action.oldName;
+      const name=removing?(project?"未分類":"工作"):action.name.trim();
+      if(!data[list].includes(old) || (project?old==="未分類":DEFAULT_KINDS.includes(old)) ||
+        !name || (!removing && data[list].includes(name))) return data;
+      const update=item=>item[field]===old?{...item,[field]:name}:item;
       return {
         ...data,
-        projects: data.projects.map((p) => (p === action.oldName ? name : p)),
-        tasks: data.tasks.map((t) =>
-          t.project === action.oldName ? { ...t, project: name } : t,
-        ),
-        newTaskProj:
-          data.newTaskProj === action.oldName ? name : data.newTaskProj,
-      };
-    }
-    case "removeProject": {
-      if (action.name === "未分類") return data;
-      return {
-        ...data,
-        projects: data.projects.filter((p) => p !== action.name),
-        tasks: data.tasks.map((t) =>
-          t.project === action.name ? { ...t, project: "未分類" } : t,
-        ),
-        newTaskProj:
-          data.newTaskProj === action.name ? "未分類" : data.newTaskProj,
+        [list]:removing?data[list].filter(v=>v!==old):data[list].map(v=>v===old?name:v),
+        tasks:data.tasks.map(update),
+        ideas:data.ideas.map(update),
+        ...(project?{
+          documents:data.documents.map(update),
+          newTaskProj:data.newTaskProj===old?name:data.newTaskProj,
+        }:{}),
       };
     }
     case "settings":
