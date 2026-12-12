@@ -86,7 +86,7 @@ export function ModelSettings({ data, send }) {
   );
 }
 
-function Generate({ model, prompt, scope, onText, children }) {
+export function Generate({ model, prompt, scope, onText, children }) {
   if (!model?.trim())
     return (
       <p className="help">想使用 AI 輔助？請先在設定中選擇 OpenCode 模型。</p>
