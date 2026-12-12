@@ -2,27 +2,16 @@
 
 **把要記住的事交給系統，把注意力留給眼前的一件事。**
 
-FocusFlow 是單人使用的專注與時間管理工具。完全在本機運作，不需要帳號、雲端服務或資料庫；資料保存在 `data/focusflow.json`。
+FocusFlow 是本機單人工作台，資料保存在 `data/focusflow.json`。核心功能可離線使用。選用 OpenCode 產生文字時，模型供應商可能會接收資料及計費。
 
 ## 日常流程
 
-1. **安排今天**：新增任務、預估所需時間，看看是否超過今天可用的時間。
-2. **專注一件事**：選一個任務，使用番茄鐘或碼表；需要安靜時開啟「專注模式」。
-3. **隨手記下分心**：按「快速記下」或 `Ctrl / ⌘ + Shift + K`，留下念頭與提醒時間。計時不會因此中斷。
-4. **休息時再處理**：查看提醒、延後 10 分鐘、轉成任務，或標記已處理。
-5. **回顧今天**：查看工時與完成紀錄，匯出文字或 AI 整理 prompt。
+1. 用首頁輸入框隨手記下工作、個人或待聯絡事項，稍後才補分類、標籤、目標日與提醒。
+2. 在收件匣把想法拆成步驟，連結 OpenCode 對話或貼上產物網址。AI 建議可先修改再採用。
+3. 選一項任務專注執行，逐步打勾，暫停時可記錄原因。頁首可切換天空藍與藍黑。
+4. 透過歷史回顧與工作報表檢視工時及中斷，複製或下載日週報。
 
-## 功能
-
-| 區域 | 能做什麼 |
-|---|---|
-| 今日安排 | 任務新增與編輯、時間預估、順序調整、專案篩選與管理、完成與恢復 |
-| 時間預算 | 可用專注時間、待辦剩餘預估、超出預算的溫和提示 |
-| 專注 | 番茄鐘／碼表、暫停原因、休息計時、下一步、任務筆記 |
-| 稍後再想 | 快速記錄、下次休息／指定時間提醒、延後、完成、轉任務、AI 整理 |
-| 提醒 | 頁面內提醒、專注時延後顯示、可選的無聲桌面通知 |
-| 筆記與回顧 | 隨手筆記、待回覆清單、每日歷史、專案工時與中斷分析、日報匯出 |
-| 外觀 | 夜色／日光、響應式配置、鍵盤操作、減少動態效果支援 |
+[操作指南](docs/usage/dashboard.md) · [提醒與分類](docs/usage/planning.md) · [模型設定](docs/usage/opencode.md) · [日週報](docs/usage/reports.md)
 
 ## 開始使用
 
@@ -63,9 +52,6 @@ npm run preview
 
 ## 開發與文件
 
-Vite + React，沿用原有依賴與 lockfile。執行 `npm test` 驗證工時、跨日、提醒與存檔邏輯。
+Vite + React。執行 `npm test` 測試核心邏輯與 OpenCode API，`npm run test:coverage` 檢查核心 JS 覆蓋率，`npm run test:ui` 使用 Chrome 和模擬資料驗證畫面流程。
 
-- [使用指南](docs/usage/focusflow.md)
-- [技術文件](docs/technical/focusflow.md)
-- [本次更新](docs/changelog/2026-09-05-calm-focus-and-reminders.md)
-- [初始版本](docs/changelog/2026-07-18-initial-release.md)
+[工作區架構](docs/technical/dashboard.md) · [計時機制](docs/technical/focusflow.md) · [更新紀錄](docs/changelog/2026-12-12-dashboard.md)
