@@ -320,3 +320,24 @@ it("reassigns active references when managing a project or category and preserve
   expect(data.history[0].tasks[0].project).toBe("P");
   expect(transition(data,{type:"removeKind",name:"個人"},baseTime).kinds).toContain("個人");
 });
+
+it("keeps the current task while sorting, then picks the next ranked task and closes its cycle",()=>{
+  let data=start(setup());
+  const id=data.currentId;
+  data=transition(data,{type:"updateTask",id,patch:{cycle:{entries:[{stage:"review",at:baseTime,focusSec:0}]}}},baseTime);
+  data=transition(data,{type:"addTask",title:"先處理",targetDate:"2025-01-01"},baseTime);
+  expect(data.currentId).toBe(id);
+  data=transition(data,{type:"complete",id},baseTime+60000);
+  expect(data.currentId).toBe(data.tasks.at(-1).id);
+  expect(data.tasks[0].cycle).toMatchObject({closedAt:baseTime+60000,entries:[{endFocusSec:60}]});
+  expect(data.timer.running).toBe(false);
+});
+
+it("swaps the two visible tasks without moving hidden records",()=>{
+  let data=setup();
+  data=transition(data,{type:"addTask",title:"第三件"},baseTime);
+  const [first,second,last]=data.tasks;
+  const moved=transition(data,{type:"moveTask",id:first.id,otherId:last.id},baseTime);
+  expect(moved.tasks).toEqual([last,second,first]);
+  expect(moved.currentId).toBe(first.id);
+});

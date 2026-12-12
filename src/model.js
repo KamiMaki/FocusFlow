@@ -1,4 +1,6 @@
 import { todayKey, nowHM, applyRollover } from "./logic.js";
+import { finishCycle,focusAt } from "./cycle.js";
+import {orderedTasks} from "./ordering.js";
 import { defaultData } from "./seed.js";
 
 export const DEFAULT_SETTINGS = {
@@ -95,7 +97,7 @@ export function normalizeData(raw, now = Date.now()) {
     ]),
   ].filter(Boolean);
   if (!data.tasks.some((t) => t.id === data.currentId && !t.done))
-    data.currentId = data.tasks.find((t) => !t.done)?.id ?? null;
+    data.currentId = orderedTasks(data, now)[0]?.id ?? null;
   data.timer = raw.timer
     ? { ...emptyTimer(), ...raw.timer }
     : { ...emptyTimer(), elapsed: Math.max(0, Number(raw.elapsed) || 0) };
@@ -387,6 +389,7 @@ export function transition(input, action, now = Date.now()) {
               ...t,
               done: true,
               completedAt: now,
+              ...(t.cycle?{cycle:finishCycle(t.cycle,now,focusAt(data,t.id,0))}:{}),
               summary: action.summary ?? t.summary,
               adjust: action.adjust ?? t.adjust,
             }
@@ -398,7 +401,7 @@ export function transition(input, action, now = Date.now()) {
         ...(wasCurrent
           ? {
               timer: emptyTimer(),
-              currentId: tasks.find((t) => !t.done)?.id ?? null,
+              currentId: orderedTasks({...data,tasks}, now)[0]?.id ?? null,
             }
           : {}),
       };
@@ -462,8 +465,8 @@ export function transition(input, action, now = Date.now()) {
     case "moveTask": {
       const tasks = [...data.tasks];
       const from = tasks.findIndex((t) => t.id === action.id);
-      const to = from + action.direction;
-      if (from < 0 || to < 0 || to >= tasks.length) return data;
+      const to = action.otherId != null ? tasks.findIndex(t=>t.id===action.otherId) : from + action.direction;
+      if (from < 0 || !Number.isInteger(to) || to < 0 || to >= tasks.length) return data;
       [tasks[from], tasks[to]] = [tasks[to], tasks[from]];
       return { ...data, tasks };
     }
@@ -593,3 +596,4 @@ export function transition(input, action, now = Date.now()) {
       return data;
   }
 }
+
