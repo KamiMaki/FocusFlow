@@ -5,6 +5,7 @@ import {
   timerElapsed,
   liveFocusSeconds,
   dueIdeas,
+  dueTasks,
   createIdea,
   planSummary,
 } from "./model.js";
@@ -146,6 +147,63 @@ describe("focus time accounting", () => {
 });
 
 describe("distraction reminders and planning", () => {
+  it("snoozes a target day reminder and only re-arms it when the schedule changes", () => {
+    let d = transition(setup(), {
+      type: "addTask", title: "準備簡報", targetDate: "2026-09-05",
+    }, baseTime);
+    const id = d.tasks.at(-1).id;
+    expect(dueTasks(d, baseTime).map(t => t.id)).toEqual([id]);
+    d = transition(d, { type: "taskNotified", ids: [id] }, baseTime);
+    expect(dueTasks(d, baseTime)[0].notifiedAt).toBe(baseTime);
+    d = transition(d, { type: "taskSnooze", id }, baseTime);
+    expect(dueTasks(d, baseTime)).toHaveLength(0);
+    const later = baseTime + 600000;
+    expect(dueTasks(d, later)[0].notifiedAt).toBeNull();
+    d = transition(d, { type: "taskDismiss", id }, later);
+    d = transition(d, { type: "updateTask", id, patch: { note: "備忘" } }, later);
+    expect(dueTasks(normalizeData(d, later), later)).toHaveLength(0);
+    d = transition(d, { type: "updateTask", id, patch: { remindAt: later + 1 } }, later);
+    expect(dueTasks(d, later)).toHaveLength(0);
+    expect(dueTasks(d, later + 1)).toHaveLength(1);
+    d = transition(d, { type: "complete", id }, later + 1);
+    expect(dueTasks(d, later + 1)).toHaveLength(0);
+  });
+  it("also surfaces overdue ideas without an explicit reminder until dismissed", () => {
+    const idea = { ...createIdea("買茶", "none", "", setup(), baseTime), targetDate: "2026-09-04" };
+    const d = transition(setup(), { type: "capture", idea }, baseTime);
+    expect(dueIdeas(d, baseTime)).toHaveLength(1);
+    const next = transition(d, { type: "ideaDismiss", id: idea.id }, baseTime);
+    expect(dueIdeas(next, baseTime)).toHaveLength(0);
+  });
+  it("keeps classification, source, timestamps and plan across promotion and completion", () => {
+    let d = setup();
+    const meta = {
+      tags: ["客戶", "Q3"],
+      kind: "溝通",
+      priority: "高",
+      targetDate: "2026-09-08",
+    };
+    const idea = createIdea("確認規格", "30", "", d, baseTime);
+    d = transition(d, { type: "capture", idea }, baseTime);
+    d = transition(d, {
+      type: "ideaSchedule", id: idea.id, patch: { ...idea, ...meta, text: "回覆規格" },
+    }, baseTime);
+    const steps = [{ text: "確認交期", done: false }];
+    const session = { id: "ses_a", title: "需求", directory: "/tmp" };
+    d = transition(d, { type: "promote", id: idea.id, steps, session }, baseTime + 100);
+    const task = d.tasks.at(-1);
+    expect(task).toMatchObject({
+      ...meta, title: "回覆規格", remindAt: idea.remindAt, sourceIdeaId: idea.id,
+      createdAt: baseTime + 100, steps, session,
+    });
+    expect(d.ideas[0]).toMatchObject({ createdAt: baseTime, completedAt: baseTime + 100 });
+    d = transition(d, { type: "complete", id: task.id }, baseTime + 200);
+    expect(d.tasks.at(-1).completedAt).toBe(baseTime + 200);
+    d = transition(d, { type: "reopen", id: task.id }, baseTime + 300);
+    expect(d.tasks.at(-1).completedAt).toBeNull();
+    const old = normalizeData({ tasks: [{ id: "old" }] }, baseTime);
+    expect(old.tasks[0]).toMatchObject({ tags: [], priority: "中", kind: "工作", createdAt: null });
+  });
   it("keeps break reminders waiting, then releases them on pause without stopping capture time", () => {
     let d = start(setup());
     const idea = createIdea("晚點查資料", "break", "", d, baseTime + 30000);

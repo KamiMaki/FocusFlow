@@ -25,6 +25,14 @@ export const newId = () =>
   globalThis.crypto?.randomUUID?.() ||
   `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
+const planningFields = (item = {}) => ({
+  kind: item.kind || "工作",
+  priority: item.priority || "中",
+  tags: Array.isArray(item.tags) ? item.tags : [],
+  targetDate: item.targetDate || "",
+  remindAt: item.remindAt ?? null,
+});
+
 /** Upgrade older JSON files without discarding tasks, notes, or archived days. */
 export function normalizeData(raw, now = Date.now()) {
   if (!raw || typeof raw !== "object" || !Array.isArray(raw.tasks))
@@ -42,13 +50,18 @@ export function normalizeData(raw, now = Date.now()) {
     );
   }
   data.tasks = raw.tasks.map((t) => ({
+    createdAt: null,
+    completedAt: null,
+    notifiedAt: null,
     note: "",
     steps: [],
     totalSec: 0,
     estimateMin: 25,
     ...t,
+    ...planningFields(t),
   }));
   data.ideas = (raw.ideas || []).map((idea, i) => ({
+    completedAt: null,
     id: `legacy-${i}`,
     createdAt: null,
     reminder: "none",
@@ -57,6 +70,7 @@ export function normalizeData(raw, now = Date.now()) {
     notifiedAt: null,
     done: false,
     ...idea,
+    ...planningFields(idea),
   }));
   data.projects = [
     ...new Set([
@@ -180,13 +194,31 @@ export function advanceTime(data, now = Date.now()) {
   return finishExpiredTimer(next, now);
 }
 
+function dueItems(items, now) {
+  const today = todayKey(new Date(now));
+  return items.filter((item) => {
+    if (item.done || item.dismissedAt != null) return false;
+    if (item.reminder === "break") return item.readyAt != null && item.readyAt <= now;
+    if (item.remindAt != null) return item.remindAt <= now;
+    return item.targetDate && item.targetDate <= today;
+  });
+}
+
 export function dueIdeas(data, now = Date.now()) {
-  return data.ideas.filter(
-    (i) =>
-      !i.done &&
-      ((i.reminder === "time" && i.remindAt != null && i.remindAt <= now) ||
-        (i.reminder === "break" && i.readyAt != null && i.readyAt <= now)),
-  );
+  return dueItems(data.ideas, now);
+}
+
+export function dueTasks(data, now = Date.now()) {
+  return dueItems(data.tasks, now);
+}
+
+function updateSchedule(item, patch) {
+  const next = { ...item, ...patch };
+  if (["targetDate", "remindAt", "reminder", "readyAt"].some(key => next[key] !== item[key])) {
+    next.notifiedAt = null;
+    next.dismissedAt = null;
+  }
+  return next;
 }
 
 export function createIdea(text, choice, custom, data, now = Date.now()) {
@@ -201,6 +233,8 @@ export function createIdea(text, choice, custom, data, now = Date.now()) {
     throw new Error("請選擇未來的提醒時間。");
   }
   return {
+    ...planningFields(),
+    completedAt: null,
     id: newId(),
     text: text.trim(),
     time: nowHM(new Date(now)),
@@ -337,6 +371,7 @@ export function transition(input, action, now = Date.now()) {
           ? {
               ...t,
               done: true,
+              completedAt: now,
               summary: action.summary ?? t.summary,
               adjust: action.adjust ?? t.adjust,
             }
@@ -357,13 +392,19 @@ export function transition(input, action, now = Date.now()) {
       return {
         ...data,
         tasks: data.tasks.map((t) =>
-          t.id === action.id ? { ...t, done: false } : t,
+          t.id === action.id ? { ...t, done: false, completedAt: null } : t,
         ),
         currentId: data.currentId ?? action.id,
       };
     case "addTask": {
       if (!action.title.trim()) return data;
       const task = {
+        ...planningFields(action),
+        createdAt: now,
+        completedAt: null,
+        notifiedAt: null,
+        sourceIdeaId: action.sourceIdeaId ?? null,
+        session: action.session ?? null,
         id: newId(),
         title: action.title.trim(),
         project: action.project || "未分類",
@@ -371,7 +412,7 @@ export function transition(input, action, now = Date.now()) {
         done: false,
         totalSec: 0,
         note: "",
-        steps: [],
+        steps: action.steps || [],
       };
       return {
         ...data,
@@ -383,9 +424,23 @@ export function transition(input, action, now = Date.now()) {
       return {
         ...data,
         tasks: data.tasks.map((t) =>
-          t.id === action.id ? { ...t, ...action.patch } : t,
+          t.id === action.id ? updateSchedule(t, action.patch) : t,
         ),
       };
+    case "taskDismiss":
+    case "taskSnooze":
+    case "taskNotified": {
+      const ids = new Set(action.ids ?? [action.id]);
+      const patch = action.type === "taskDismiss"
+        ? { dismissedAt: now, remindAt: null, notifiedAt: null }
+        : action.type === "taskSnooze"
+          ? { dismissedAt: null, remindAt: now + 600000, notifiedAt: null }
+          : { notifiedAt: now };
+      return {
+        ...data,
+        tasks: data.tasks.map((task) => ids.has(task.id) ? { ...task, ...patch } : task),
+      };
+    }
     case "moveTask": {
       const tasks = [...data.tasks];
       const from = tasks.findIndex((t) => t.id === action.id);
@@ -400,7 +455,9 @@ export function transition(input, action, now = Date.now()) {
       return {
         ...data,
         ideas: data.ideas.map((i) =>
-          i.id === action.id ? { ...i, done: !i.done } : i,
+          i.id === action.id
+            ? { ...i, done: !i.done, completedAt: i.done ? null : now }
+            : i,
         ),
       };
     case "ideaRemove":
@@ -413,6 +470,7 @@ export function transition(input, action, now = Date.now()) {
             ? {
                 ...i,
                 reminder: "none",
+                dismissedAt: now,
                 readyAt: null,
                 remindAt: null,
                 notifiedAt: null,
@@ -428,6 +486,7 @@ export function transition(input, action, now = Date.now()) {
             ? {
                 ...i,
                 reminder: "time",
+                dismissedAt: null,
                 remindAt: now + 10 * 60000,
                 readyAt: null,
                 notifiedAt: null,
@@ -435,21 +494,22 @@ export function transition(input, action, now = Date.now()) {
             : i,
         ),
       };
-    case "ideaSchedule":
+    case "ideaSchedule": {
+      const patch = action.patch ?? action;
       return {
         ...data,
         ideas: data.ideas.map((i) =>
           i.id === action.id
-            ? {
-                ...i,
-                reminder: action.reminder,
-                remindAt: action.remindAt,
-                readyAt: action.readyAt,
-                notifiedAt: null,
-              }
+            ? updateSchedule(i, {
+                ...planningFields({ ...i, ...patch }),
+                text: patch.text ?? i.text,
+                reminder: patch.reminder,
+                readyAt: patch.readyAt,
+              })
             : i,
         ),
       };
+    }
     case "notified":
       return {
         ...data,
@@ -462,14 +522,22 @@ export function transition(input, action, now = Date.now()) {
       if (!idea || idea.done) return data;
       data = transition(
         data,
-        { type: "addTask", title: idea.text, project: "來自 Idea" },
+        {
+          type: "addTask",
+          title: idea.text,
+          project: "來自 Idea",
+          ...planningFields(idea),
+          sourceIdeaId: idea.id,
+          steps: action.steps ?? idea.steps,
+          session: action.session ?? idea.session,
+        },
         now,
       );
       return {
         ...data,
         projects: [...new Set([...data.projects, "來自 Idea"])],
         ideas: data.ideas.map((i) =>
-          i.id === idea.id ? { ...i, done: true } : i,
+          i.id === idea.id ? { ...i, done: true, completedAt: now } : i,
         ),
       };
     }
