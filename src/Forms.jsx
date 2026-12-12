@@ -14,7 +14,10 @@ function localTime(ms) {
 
 function readPlanning(form) {
   const fields = new FormData(form);
-  const tags = fields.get("tags").split(/[\s,，、#]+/).filter(Boolean);
+  const tags = fields
+    .get("tags")
+    .split(/[\s,，、#]+/)
+    .filter(Boolean);
   return {
     kind: fields.get("kind"),
     priority: fields.get("priority"),
@@ -55,7 +58,9 @@ function PlanningFields({ item, children }) {
         <input type="date" name="targetDate" defaultValue={item?.targetDate} />
       </label>
       {children}
-      <p className="help">只填目標日期會在當天提醒，有指定時間則依指定時間提醒。</p>
+      <p className="help">
+        只填目標日期會在當天提醒，有指定時間則依指定時間提醒。
+      </p>
     </div>
   );
 }
@@ -110,7 +115,9 @@ export function TaskForm({
         <label>
           專案
           <select name="project" defaultValue={task?.project || initialProject}>
-            {projects.map((p) => <option key={p}>{p}</option>)}
+            {projects.map((p) => (
+              <option key={p}>{p}</option>
+            ))}
           </select>
         </label>
         <label>
@@ -136,9 +143,15 @@ export function TaskForm({
           />
         </label>
       </PlanningFields>
-      {error && <p className="form-error" role="alert">{error}</p>}
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="dialog-actions">
-        <button type="button" className="secondary" onClick={onClose}>取消</button>
+        <button type="button" className="secondary" onClick={onClose}>
+          取消
+        </button>
         <button className="primary" disabled={!title.trim()}>
           {task ? "儲存修改" : "新增任務"}
         </button>
@@ -158,12 +171,20 @@ export function CaptureForm({ data, idea, draft, setDraft, onSave }) {
     e.preventDefault();
     if (!text.trim()) return;
     try {
-      const keepSchedule = idea && (
-        (choice === "custom" && idea.remindAt && custom === localTime(idea.remindAt)) ||
-        choice === idea.reminder
-      );
-      const record = keepSchedule ? idea : createIdea(text, choice, custom, data);
-      onSave({ ...record, text: text.trim(), ...readPlanning(e.currentTarget) });
+      const keepSchedule =
+        idea &&
+        ((choice === "custom" &&
+          idea.remindAt &&
+          custom === localTime(idea.remindAt)) ||
+          choice === idea.reminder);
+      const record = keepSchedule
+        ? idea
+        : createIdea(text, choice, custom, data);
+      onSave({
+        ...record,
+        text: text.trim(),
+        ...readPlanning(e.currentTarget),
+      });
     } catch (err) {
       setError(err.message);
     }
@@ -193,10 +214,13 @@ export function CaptureForm({ data, idea, draft, setDraft, onSave }) {
       </label>
       <label>
         什麼時候提醒？
-        <select value={choice} onChange={(e) => {
-          setChoice(e.target.value);
-          setError("");
-        }}>
+        <select
+          value={choice}
+          onChange={(e) => {
+            setChoice(e.target.value);
+            setError("");
+          }}
+        >
           <option value="none">不指定時間</option>
           <option value="break">下次暫停或休息時</option>
           <option value="10">10 分鐘後</option>
@@ -208,14 +232,23 @@ export function CaptureForm({ data, idea, draft, setDraft, onSave }) {
       {choice === "custom" && (
         <label>
           提醒日期與時間
-          <input type="datetime-local" required value={custom} onChange={(e) => setCustom(e.target.value)} />
+          <input
+            type="datetime-local"
+            required
+            value={custom}
+            onChange={(e) => setCustom(e.target.value)}
+          />
         </label>
       )}
       <details className="capture-options" open={!!idea}>
         <summary>類別、優先度、標籤與目標日期</summary>
         <PlanningFields item={idea} />
       </details>
-      {error && <p className="form-error" role="alert">{error}</p>}
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
       <p className="help">
         {data.settings.quietDuringFocus && "專注中的提醒會留到暫停或休息時。"}
         頁面關閉時無法通知，重開後會補列。

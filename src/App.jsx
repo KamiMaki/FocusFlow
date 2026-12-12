@@ -1,13 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { loadData, createSaver } from "./api.js";
-import {
-  fmtTime,
-  nowHM,
-  computeToday,
-  computeAnalytics,
-  buildExport,
-  buildIdeaPrompt,
-} from "./logic.js";
+import { fmtTime, nowHM, buildExport, buildIdeaPrompt } from "./logic.js";
 import {
   normalizeData,
   transition,
@@ -15,17 +8,19 @@ import {
   liveFocusSeconds,
   createIdea,
   dueIdeas,
+  dueTasks,
   planSummary,
 } from "./model.js";
 import "./styles.css";
-import {Icon} from "./Icon.jsx";
-import {TaskForm,CaptureForm} from "./Forms.jsx";
-import {Reports,Planner,ModelSettings} from "./Assistant.jsx";
-import {Queue,Metadata} from "./Queue.jsx";
-import {dueTasks} from "./model.js";
-import {Lake} from "./Lake.jsx";import "./dashboard.css";
+import { Icon } from "./Icon.jsx";
+import { TaskForm, CaptureForm } from "./Forms.jsx";
+import { Reports, Planner } from "./Assistant.jsx";
+import { Queue, Metadata } from "./Queue.jsx";
+import { History, Artifacts, minutes } from "./History.jsx";
+import { ProjectManager, Settings, Backup } from "./Settings.jsx";
+import { Lake } from "./Lake.jsx";
+import "./dashboard.css";
 
-const minutes = (sec) => `${Math.round(sec / 60)} 分`;
 const isComposing = (e) =>
   e.nativeEvent?.isComposing || e.isComposing || e.keyCode === 229;
 function Modal({ title, children, onClose, wide = false }) {
@@ -64,12 +59,6 @@ function Modal({ title, children, onClose, wide = false }) {
   );
 }
 
-function Artifacts({task}){
-  if(!task.artifacts?.length) return null;
-  return <div className="references">{task.artifacts.map((value,i)=>
-    /^https?:\/\//i.test(value)?<a key={i} href={value} title={value} target="_blank" rel="noopener noreferrer">產物 {i+1}</a>:<span key={i}>{value}</span>)}</div>
-}
-
 function FinishForm({ task, elapsed, onSave }) {
   const [summary, setSummary] = useState(task.summary || "");
   const [adjust, setAdjust] = useState(task.adjust || "");
@@ -105,344 +94,6 @@ function FinishForm({ task, elapsed, onSave }) {
         <button className="primary">完成任務</button>
       </div>
     </form>
-  );
-}
-
-function ProjectManager({ data, send }) {
-  const [name, setName] = useState("");
-  const [error, setError] = useState("");
-  return (
-    <>
-      <p className="help">移除專案時，任務會保留在「未分類」。</p>
-      <div className="project-list">
-        {data.projects.map((project) => (
-          <ProjectRow
-            key={project}
-            project={project}
-            projects={data.projects}
-            send={send}
-          />
-        ))}
-      </div>
-      <form
-        className="inline-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const value = name.trim();
-          if (!value) return;
-          if (data.projects.includes(value)) {
-            setError("已經有這個專案了。");
-            return;
-          }
-          send({
-            type: "patch",
-            patch: { projects: [...data.projects, value], newTaskProj: value },
-          });
-          setName("");
-          setError("");
-        }}
-      >
-        <label className="grow">
-          新增專案
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={60}
-            required
-          />
-        </label>
-        <button className="secondary" disabled={!name.trim()}>
-          新增
-        </button>
-      </form>
-      {error && (
-        <p role="alert" className="form-error">
-          {error}
-        </p>
-      )}
-    </>
-  );
-}
-function ProjectRow({ project, projects, send }) {
-  const [name, setName] = useState(project);
-  const invalid =
-    !name.trim() || (name.trim() !== project && projects.includes(name.trim()));
-  return (
-    <div className="project-row">
-      <input
-        aria-label={`專案名稱：${project}`}
-        value={name}
-        disabled={project === "未分類"}
-        onChange={(e) => setName(e.target.value)}
-        maxLength={60}
-      />
-      {project !== "未分類" && (
-        <>
-          <button
-            className="text-button"
-            disabled={invalid || name === project}
-            onClick={() =>
-              send({ type: "renameProject", oldName: project, name })
-            }
-          >
-            儲存
-          </button>
-          <button
-            className="text-button"
-            onClick={() => send({ type: "removeProject", name: project })}
-          >
-            移除
-          </button>
-        </>
-      )}
-    </div>
-  );
-}
-
-function Backup({data}){
-  function download(){
-    const link=document.createElement("a");
-    link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
-    link.download="FocusFlow-"+data.activeDate+".json";
-    link.click();
-    setTimeout(()=>URL.revokeObjectURL(link.href),1000);
-  }
-  return <button className="secondary" onClick={download}>下載本頁 JSON 備份</button>
-}
-
-function Settings({ data, send, notice }) {
-  const [permission, setPermission] = useState(() =>
-    typeof Notification === "undefined"
-      ? "unsupported"
-      : Notification.permission,
-  );
-  const enable = async () => {
-    try {
-      const value = await Notification.requestPermission();
-      setPermission(value);
-      send({
-        type: "settings",
-        patch: { desktopNotifications: value === "granted" },
-      });
-    } catch {
-      notice("這個瀏覽器無法開啟桌面通知，頁面內提醒仍可使用。");
-    }
-  };
-  const update = (patch) => send({ type: "settings", patch });
-  return (
-    <div className="settings-content"><ModelSettings data={data} send={send}/><Backup data={data}/>
-      <div className="form-grid">
-        <label>
-          每段專注
-          <select
-            value={data.settings.focusMinutes}
-            onChange={(e) => update({ focusMinutes: Number(e.target.value) })}
-          >
-            {[15, 25, 40, 50, 60].map((n) => (
-              <option key={n} value={n}>
-                {n} 分鐘
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          休息時間
-          <select
-            value={data.settings.breakMinutes}
-            onChange={(e) => update({ breakMinutes: Number(e.target.value) })}
-          >
-            {[3, 5, 10, 15].map((n) => (
-              <option key={n} value={n}>
-                {n} 分鐘
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <p className="help">時間設定從下一段開始套用。</p>
-      <label>
-        今天可用的專注時間
-        <select
-          value={data.settings.dailyMinutes}
-          onChange={(e) => update({ dailyMinutes: Number(e.target.value) })}
-        >
-          {[60, 120, 180, 240, 300, 360, 420, 480].map((n) => (
-            <option key={n} value={n}>
-              {n / 60} 小時
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        外觀
-        <select
-          value={data.settings.theme}
-          onChange={(e) => update({ theme: e.target.value })}
-        >
-          <option value="dark">藍黑</option>
-          <option value="light">天空藍</option>
-        </select>
-      </label>
-      <label className="checkbox-line">
-        <input
-          type="checkbox"
-          checked={data.settings.quietDuringFocus}
-          onChange={(e) => update({ quietDuringFocus: e.target.checked })}
-        />
-        <span>專注時先收好提醒，休息時再看</span>
-      </label>
-      <div className="setting-divider">
-        <h3>桌面通知</h3>
-        <p className="help">
-          不播放音效。需保持 FocusFlow
-          頁面與本機服務開啟；電腦休眠或瀏覽器節流可能讓通知延後。
-        </p>
-        {permission === "unsupported" ? (
-          <p className="help">這個瀏覽器未提供桌面通知；頁面內提醒仍可使用。</p>
-        ) : permission === "denied" ? (
-          <p className="help">通知已被封鎖，可以在瀏覽器的網站設定中開啟。</p>
-        ) : data.settings.desktopNotifications && permission === "granted" ? (
-          <button
-            className="secondary"
-            onClick={() => update({ desktopNotifications: false })}
-          >
-            關閉桌面通知
-          </button>
-        ) : (
-          <button className="secondary" onClick={enable}>
-            開啟桌面通知
-          </button>
-        )}
-      </div>
-      <p className="help">
-        快速記下：Ctrl / ⌘ + Shift + K（在 FocusFlow 頁面內）
-      </p>
-    </div>
-  );
-}
-
-function History({ data, now }) {
-  const [selected, setSelected] = useState(0);
-  const days = [
-    computeToday(
-      data.tasks,
-      data.pauses,
-      data.currentId,
-      liveFocusSeconds(data, now),
-    ),
-    ...data.history,
-  ];
-  const day = days[Math.min(selected, days.length - 1)];
-  const analytics = computeAnalytics(days);
-  const total = (d) => Object.values(d.byProj || {}).reduce((a, b) => a + b, 0);
-  return (
-    <main className="history-layout" id="main-content" tabIndex={-1}>
-      <section className="panel history-days">
-        <div className="panel-heading">
-          <h2>每日紀錄</h2>
-        </div>
-        {days.map((d, i) => (
-          <button
-            key={d.date}
-            className={`day-button ${i === selected ? "selected" : ""}`}
-            onClick={() => setSelected(i)}
-            aria-pressed={i === selected}
-          >
-            <span>{d.date}</span>
-            <span className="muted">
-              {minutes(total(d))} · 完成 {d.done} 件
-            </span>
-          </button>
-        ))}
-      </section>
-      <section className="panel day-detail">
-        <div className="panel-heading">
-          <h2>{day.date}</h2>
-          <span className="muted">專注 {minutes(total(day))}</span>
-        </div>
-        {!day.tasks.length && (
-          <p className="empty-copy">還沒有紀錄，從一小段專注開始。</p>
-        )}
-        {day.tasks.map((t, i) => (
-          <div className="history-task" key={i}>
-            <Icon name={t.done ? "check" : "note"} />
-            <div className="grow">
-              <strong>{t.title}</strong>
-              <span className="muted">
-                {t.project} · {t.done ? "已完成" : "進行中"}
-              </span>
-              <Metadata item={t}/><Artifacts task={t}/>
-              {t.steps?.map((step,i)=><p key={i}>{step.done?"✓":"○"} {step.text}</p>)}
-              {t.summary && <p>{t.summary}</p>}
-              {t.adjust && <p>待調整 · {t.adjust}</p>}
-              {t.note && <p className="preserve-lines">{t.note}</p>}
-            </div>
-            <span className="muted">{minutes(t.totalSec)}</span>
-          </div>
-        ))}
-        <details className="disclosure">
-          <summary>中斷紀錄 · {(day.pauses || []).length}</summary>
-          <div className="detail-body">
-            {(day.pauses || []).map((p, i) => (
-              <p className="log-line" key={i}>
-                <time>{p.time}</time>
-                <span>
-                  {p.reason} · {p.task}
-                </span>
-              </p>
-            ))}
-            {!day.pauses?.length && <p className="help">這天沒有中斷紀錄。</p>}
-          </div>
-        </details>
-      </section>
-      <section className="panel analytics">
-        <div className="panel-heading">
-          <h2>最近 7 天</h2>
-        </div>
-        <p className="metric">
-          {minutes(analytics.avgSec)}
-          <span>每日平均專注</span>
-        </p>
-        <div
-          className="trend"
-          role="img"
-          aria-label={analytics.trend
-            .map(({ day: d, total: t }) => `${d.date}：${minutes(t)}`)
-            .join("；")}
-        >
-          {analytics.trend.map(({ day: d, total: t }) => (
-            <div className="trend-day" key={d.date}>
-              <span>{Math.round(t / 60)}</span>
-              <div className="trend-track">
-                <div style={{ height: `${(t / analytics.maxDay) * 100}%` }} />
-              </div>
-              <span>{d.date === "今天" ? "今天" : d.date.slice(5)}</span>
-            </div>
-          ))}
-        </div>
-        <h3>專案投入</h3>
-        {analytics.projStats.map((p) => (
-          <div className="bar-item" key={p.name}>
-            <div>
-              <span>{p.name}</span>
-              <span>{minutes(p.sec)}</span>
-            </div>
-            <progress max="1" value={p.ratio} />
-          </div>
-        ))}
-        <h3>中斷原因</h3>
-        {analytics.reasonStats.map((r) => (
-          <div className="bar-item" key={r.reason}>
-            <div>
-              <span>{r.reason}</span>
-              <span>{r.count} 次</span>
-            </div>
-            <progress max="1" value={r.ratio} />
-          </div>
-        ))}
-        <p className="help">{analytics.insight}</p>
-      </section>
-    </main>
   );
 }
 
@@ -576,8 +227,8 @@ export default function App() {
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState("");
   const [captureDraft, setCaptureDraft] = useState("");
-  const [tab,setTab]=useState("tasks");
-  const [quick,setQuick]=useState("");
+  const [tab, setTab] = useState("tasks");
+  const [quick, setQuick] = useState("");
   const [step, setStep] = useState("");
   const [idleDismissed, setIdleDismissed] = useState(false);
   const idleSince = useRef(Date.now());
@@ -614,7 +265,8 @@ export default function App() {
           const next = normalizeData(raw);
           dataRef.current = next;
           setData(next);
-          if (JSON.stringify(raw)!==JSON.stringify(next)) saver.current.schedule(next);
+          if (JSON.stringify(raw) !== JSON.stringify(next))
+            saver.current.schedule(next);
         }
       })
       .catch(() => {
@@ -679,7 +331,7 @@ export default function App() {
     setIdleDismissed(false);
     setBreakDismissed(false);
   }, [data?.timer.running, data?.currentId, data?.timer.phase]);
-  useEffect(()=>setStep(""),[data?.currentId]);
+  useEffect(() => setStep(""), [data?.currentId]);
   const notify = (title, body) => {
     if (
       !dataRef.current?.settings.desktopNotifications ||
@@ -724,19 +376,28 @@ export default function App() {
         data.settings.quietDuringFocus)
     )
       return;
-    const ideas=dueIdeas(data,now).filter(i=>!i.notifiedAt);
-    const tasks=dueTasks(data,now).filter(i=>!i.notifiedAt);
-    const due=[...ideas,...tasks];
-    if(due.length && notify("FocusFlow 提醒",due.length===1?due[0].text||due[0].title:due.length+" 件事等你查看。")){
-      if(ideas.length) send({type:"notified",ids:ideas.map(i=>i.id)});
-      if(tasks.length) send({type:"taskNotified",ids:tasks.map(i=>i.id)});
+    const ideas = dueIdeas(data, now).filter((i) => !i.notifiedAt);
+    const tasks = dueTasks(data, now).filter((i) => !i.notifiedAt);
+    const due = [...ideas, ...tasks];
+    if (
+      due.length &&
+      notify(
+        "FocusFlow 提醒",
+        due.length === 1
+          ? due[0].text || due[0].title
+          : due.length + " 件事等你查看。",
+      )
+    ) {
+      if (ideas.length) send({ type: "notified", ids: ideas.map((i) => i.id) });
+      if (tasks.length)
+        send({ type: "taskNotified", ids: tasks.map((i) => i.id) });
     }
   }, [data, now]);
 
   if (!data)
     return (
       <div className="loading-screen">
-        <img src="/focusflow.svg" width="36" height="36" alt=""/>
+        <img src="/focusflow.svg" width="36" height="36" alt="" />
         <h1>FocusFlow</h1>
         {loadError ? (
           <>
@@ -761,8 +422,8 @@ export default function App() {
   const breakDone = data.timer.phase === "breakDone";
   const due = dueIdeas(data, now);
   const quiet = isFocusing && data.settings.quietDuringFocus;
-  const reminders=[...dueTasks(data,now),...due];
-  const dark=data.settings.theme==="dark";
+  const reminders = [...dueTasks(data, now), ...due];
+  const dark = data.settings.theme === "dark";
   const completed = data.tasks.filter((t) => t.done);
   const close = () => {
     setModal(null);
@@ -816,12 +477,25 @@ export default function App() {
       </a>
       <header className="app-header">
         <div className="brand">
-          <img src="/focusflow.svg" width="36" height="36" alt=""/>
+          <img src="/focusflow.svg" width="36" height="36" alt="" />
           <span>FocusFlow</span>
         </div>
         <nav className="main-nav" aria-label="主要導覽">
-          {[["today","今日專注","focus"],["history","歷史回顧","history"],["reports","工作報表","reports"]].map(([id,name,icon])=>
-            <button key={id} className={view===id?"selected":""} aria-current={view===id?"page":undefined} onClick={()=>setView(id)}><Icon name={icon} size={17}/>{name}</button>)}
+          {[
+            ["today", "今日專注", "focus"],
+            ["history", "歷史回顧", "history"],
+            ["reports", "工作報表", "reports"],
+          ].map(([id, name, icon]) => (
+            <button
+              key={id}
+              className={view === id ? "selected" : ""}
+              aria-current={view === id ? "page" : undefined}
+              onClick={() => setView(id)}
+            >
+              <Icon name={icon} size={17} />
+              {name}
+            </button>
+          ))}
         </nav>
         <div className="header-end">
           {view !== "today" && isFocusing && (
@@ -833,8 +507,28 @@ export default function App() {
               <span>專注中 {timerDisplay}</span>
             </button>
           )}
-          <button className="icon-button" aria-label={dark?"切換天空藍":"切換藍黑"} title={dark?"切換天空藍":"切換藍黑"} onClick={()=>send({type:"settings",patch:{theme:dark?"light":"dark"}})}><Icon name={dark?"sun":"moon"}/></button>
-          <button className="icon-button reminder-icon" aria-label="查看提醒" title="查看提醒" onClick={()=>setModal({type:"reminders"})}><Icon name="bell"/>{!quiet && reminders.length>0 && <i/>}</button>
+          <button
+            className="icon-button"
+            aria-label={dark ? "切換天空藍" : "切換藍黑"}
+            title={dark ? "切換天空藍" : "切換藍黑"}
+            onClick={() =>
+              send({
+                type: "settings",
+                patch: { theme: dark ? "light" : "dark" },
+              })
+            }
+          >
+            <Icon name={dark ? "sun" : "moon"} />
+          </button>
+          <button
+            className="icon-button reminder-icon"
+            aria-label="查看提醒"
+            title="查看提醒"
+            onClick={() => setModal({ type: "reminders" })}
+          >
+            <Icon name="bell" />
+            {!quiet && reminders.length > 0 && <i />}
+          </button>
           <button
             className="icon-button"
             title="偏好設定"
@@ -852,7 +546,7 @@ export default function App() {
               ? "其他分頁或本機檔案有更新，已停止存檔。請下載本頁備份，再重新載入。"
               : "目前尚未存檔，內容仍保留在頁面中。"}
           </span>
-          <Backup data={data}/>
+          <Backup data={data} />
           {saveStatus === "error" && (
             <button className="secondary" onClick={() => saver.current.retry()}>
               重試儲存
@@ -864,10 +558,21 @@ export default function App() {
         <>
           <div className="workspace-heading">
             <div>
-              <h1>{focusMode?"專注模式":"今日專注"}</h1>
-              <span className="date-label">{new Date(now).toLocaleDateString("zh-TW",{month:"long",day:"numeric",weekday:"long"})}</span>
+              <h1>{focusMode ? "專注模式" : "今日專注"}</h1>
+              <span className="date-label">
+                {new Date(now).toLocaleDateString("zh-TW", {
+                  month: "long",
+                  day: "numeric",
+                  weekday: "long",
+                })}
+              </span>
             </div>
-            {!focusMode && <span className="summary">已專注 <b>{minutes(plan.spent*60)}</b>　完成 <b>{completed.length} 件</b></span>}
+            {!focusMode && (
+              <span className="summary">
+                已專注 <b>{minutes(plan.spent * 60)}</b>　完成{" "}
+                <b>{completed.length} 件</b>
+              </span>
+            )}
             <button
               className="secondary focus-toggle"
               aria-pressed={focusMode}
@@ -877,7 +582,18 @@ export default function App() {
               {focusMode ? "回到總覽" : "專注模式"}
             </button>
           </div>
-          {!quiet && reminders.length>0 && <div className="reminder-banner" role="status"><Icon name="bell"/><span>{reminders.length} 件事到了提醒時間</span><button className="text-button" onClick={()=>setModal({type:"reminders"})}>查看</button></div>}
+          {!quiet && reminders.length > 0 && (
+            <div className="reminder-banner" role="status">
+              <Icon name="bell" />
+              <span>{reminders.length} 件事到了提醒時間</span>
+              <button
+                className="text-button"
+                onClick={() => setModal({ type: "reminders" })}
+              >
+                查看
+              </button>
+            </div>
+          )}
           <main
             id="main-content"
             tabIndex={-1}
@@ -887,8 +603,10 @@ export default function App() {
               <div
                 className={`panel focus-card ${isBreak ? "break-card" : ""}`}
               >
-                <Lake/><div className="focus-card-top">
-                  <span className="eyebrow"><i/>
+                <Lake />
+                <div className="focus-card-top">
+                  <span className="eyebrow">
+                    <i />
                     {isBreak
                       ? "休息時間"
                       : focusDone
@@ -965,7 +683,15 @@ export default function App() {
                             ? "準備好了嗎？"
                             : timerDisplay}
                       </div>
-                      {(focusDone||breakDone||isBreak)&&<p>{focusDone?"這段時間已記下，休息後再繼續。":breakDone?"準備好再開始下一段。":"休息不計入專注時間"}</p>}
+                      {(focusDone || breakDone || isBreak) && (
+                        <p>
+                          {focusDone
+                            ? "這段時間已記下，休息後再繼續。"
+                            : breakDone
+                              ? "準備好再開始下一段。"
+                              : "休息不計入專注時間"}
+                        </p>
+                      )}
                     </div>
                     {(data.mode === "pomodoro" || isBreak) &&
                       !focusDone &&
@@ -1032,17 +758,18 @@ export default function App() {
                           </button>
                         </>
                       )}
-                      {!isBreak && current && (                          <button
-                            className="secondary"
-                            onClick={() => {
-                              send({ type: "pause", silent:true });
-                              setModal({ type: "finish", id: current.id });
-                            }}
-                          >
-                            <Icon name="check" size={18} />
-                            完成任務
-                          </button>
- )}
+                      {!isBreak && current && (
+                        <button
+                          className="secondary"
+                          onClick={() => {
+                            send({ type: "pause", silent: true });
+                            setModal({ type: "finish", id: current.id });
+                          }}
+                        >
+                          <Icon name="check" size={18} />
+                          完成任務
+                        </button>
+                      )}
                     </div>
                     {current && !isBreak && (
                       <div className="focus-foot">
@@ -1092,22 +819,69 @@ export default function App() {
                     </button>
                   </div>
                 )}
-              <form className="capture-strip panel" onSubmit={e=>{
-                e.preventDefault();
-                if(!quick.trim()) return;
-                send({type:"capture",idea:createIdea(quick,"none","",data)});
-                setQuick("");setToast("已放進收件匣。");
-              }}>
-                <Icon name="ideas"/>
-                <input aria-label="快速收件" maxLength={2000} placeholder="隨手記下想法、待辦或要回覆的事…" value={quick} onChange={e=>setQuick(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&isComposing(e))e.preventDefault()}}/>
-                {quick.trim()?<button className="primary">收進去</button>:<kbd>Ctrl ⇧ K</kbd>}
-                <button className="icon-button" type="button" aria-label="設定分類與提醒" title="設定分類與提醒" onClick={()=>{if(quick.trim()){setCaptureDraft(quick);setQuick("")}setModal({type:"capture"})}}><Icon name="bell" size={18}/></button>
+              <form
+                className="capture-strip panel"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!quick.trim()) return;
+                  send({
+                    type: "capture",
+                    idea: createIdea(quick, "none", "", data),
+                  });
+                  setQuick("");
+                  setToast("已放進收件匣。");
+                }}
+              >
+                <Icon name="ideas" />
+                <input
+                  aria-label="快速收件"
+                  maxLength={2000}
+                  placeholder="隨手記下想法、待辦或要回覆的事…"
+                  value={quick}
+                  onChange={(e) => setQuick(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && isComposing(e)) e.preventDefault();
+                  }}
+                />
+                {quick.trim() ? (
+                  <button className="primary">收進去</button>
+                ) : (
+                  <kbd>Ctrl ⇧ K</kbd>
+                )}
+                <button
+                  className="icon-button"
+                  type="button"
+                  aria-label="設定分類與提醒"
+                  title="設定分類與提醒"
+                  onClick={() => {
+                    if (quick.trim()) {
+                      setCaptureDraft(quick);
+                      setQuick("");
+                    }
+                    setModal({ type: "capture" });
+                  }}
+                >
+                  <Icon name="bell" size={18} />
+                </button>
               </form>
               {current && (
                 <section className="panel next-step">
                   <div className="panel-heading">
-                    <Icon name="tasks" size={19}/><h2>執行步驟</h2><span className="count">{current.steps.filter(s=>s.done).length} / {current.steps.length}</span>
-                    <button className="text-button ai-link" onClick={()=>setModal({type:"planner",taskId:current.id})}><Icon name="spark" size={17}/>AI 規劃</button>
+                    <Icon name="tasks" size={19} />
+                    <h2>執行步驟</h2>
+                    <span className="count">
+                      {current.steps.filter((s) => s.done).length} /{" "}
+                      {current.steps.length}
+                    </span>
+                    <button
+                      className="text-button ai-link"
+                      onClick={() =>
+                        setModal({ type: "planner", taskId: current.id })
+                      }
+                    >
+                      <Icon name="spark" size={17} />
+                      AI 規劃
+                    </button>
                   </div>
                   <form
                     className="inline-form"
@@ -1146,10 +920,33 @@ export default function App() {
                       <Icon name="plus" size={18} />
                     </button>
                   </form>
-                  <Artifacts task={current}/>
+                  <Artifacts task={current} />
                   {(current.steps || []).map((s, i) => (
                     <div className="step-row" key={i}>
-                      <label><input type="checkbox" checked={!!s.done} onChange={()=>send({type:"updateTask",id:current.id,patch:{steps:current.steps.map((v,j)=>i===j?{...v,done:!v.done,completedAt:v.done?null:Date.now()}:v)}})}/><span>{s.text}</span></label>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={!!s.done}
+                          onChange={() =>
+                            send({
+                              type: "updateTask",
+                              id: current.id,
+                              patch: {
+                                steps: current.steps.map((v, j) =>
+                                  i === j
+                                    ? {
+                                        ...v,
+                                        done: !v.done,
+                                        completedAt: v.done ? null : Date.now(),
+                                      }
+                                    : v,
+                                ),
+                              },
+                            })
+                          }
+                        />
+                        <span>{s.text}</span>
+                      </label>
                       <time>{s.time}</time>
                       <button
                         className="icon-button"
@@ -1197,14 +994,33 @@ export default function App() {
                 </details>
               )}
             </section>
-            {!focusMode && <div className="rail">
-              <Queue key={tab} {...{data,send,setModal,tab,setTab,now,quiet}}/>
-              <section className="panel budget">
-                <div><h2>今日投入</h2><button className="text-button" onClick={()=>setModal({type:"settings"})}>{Math.round(plan.spent)} / {plan.budget} 分鐘</button></div>
-                <progress aria-label="今日投入" max={plan.budget} value={Math.min(plan.spent,plan.budget)}/>
-                <p className="help">全部待辦尚需約 {Math.ceil(plan.remaining)} 分鐘</p>
-              </section>
-            </div>}
+            {!focusMode && (
+              <div className="rail">
+                <Queue
+                  key={tab}
+                  {...{ data, send, setModal, tab, setTab, now, quiet }}
+                />
+                <section className="panel budget">
+                  <div>
+                    <h2>今日投入</h2>
+                    <button
+                      className="text-button"
+                      onClick={() => setModal({ type: "settings" })}
+                    >
+                      {Math.round(plan.spent)} / {plan.budget} 分鐘
+                    </button>
+                  </div>
+                  <progress
+                    aria-label="今日投入"
+                    max={plan.budget}
+                    value={Math.min(plan.spent, plan.budget)}
+                  />
+                  <p className="help">
+                    全部待辦尚需約 {Math.ceil(plan.remaining)} 分鐘
+                  </p>
+                </section>
+              </div>
+            )}
           </main>
           {!focusMode && (
             <footer className="daily-footer">
@@ -1230,7 +1046,9 @@ export default function App() {
             </footer>
           )}
         </>
-      ) : view==="reports"? <Reports data={data} now={now} send={send}/> : (
+      ) : view === "reports" ? (
+        <Reports data={data} now={now} send={send} />
+      ) : (
         <History data={data} now={now} />
       )}
       <button
@@ -1251,7 +1069,10 @@ export default function App() {
               task: "安排一件事",
               editTask: "調整任務",
               capture: "快速記下",
-              schedule: "編輯想法", record:"項目紀錄", planner:"拆解計畫",reminders:"到期提醒",
+              schedule: "編輯想法",
+              record: "項目紀錄",
+              planner: "拆解計畫",
+              reminders: "到期提醒",
               finish: "完成這件事",
               pause: "已暫停，喘口氣。",
               settings: "照自己的步調",
@@ -1292,7 +1113,7 @@ export default function App() {
                     ? {
                         type: "ideaSchedule",
                         id: modal.id,
-                        patch:idea,
+                        patch: idea,
                       }
                     : { type: "capture", idea },
                 );
@@ -1377,16 +1198,81 @@ export default function App() {
               </div>
             </>
           )}
-          {modal.type==="planner" && <Planner data={data} send={send} task={data.tasks.find(t=>t.id===modal.taskId)} idea={data.ideas.find(i=>i.id===modal.ideaId)} onClose={()=>{if(modal.ideaId)setTab("tasks");close()}}/>}
-          {modal.type==="record" && <div className="record"><h2>{modal.item.title||modal.item.text}</h2><Metadata item={modal.item}/><Artifacts task={modal.item}/>{modal.item.steps?.map((s,i)=><p key={i}>{s.done?"✓":"○"} {s.text}</p>)}<p>{modal.item.note}</p><p>{modal.item.summary}</p><p>{modal.item.adjust}</p>{modal.item.completedAt&&<p>完成於 {new Date(modal.item.completedAt).toLocaleString("zh-TW")}</p>}</div>}
-          {modal.type==="reminders" && (!reminders.length?<p>目前沒有到期的提醒。</p>:reminders.map(item=>{
-            const kind=due.includes(item)?"idea":"task";
-            return <article key={kind+item.id} className="idea-item"><p>{item.title||item.text}</p><div className="idea-actions">
-              <button className="text-button" onClick={()=>setModal({type:kind==="idea"?"schedule":"editTask",id:item.id})}>編輯</button>
-              <button className="text-button" onClick={()=>send({type:kind+"Snooze",id:item.id})}>10 分後</button>
-              <button className="text-button" onClick={()=>send({type:kind+"Dismiss",id:item.id})}>關閉提醒</button>
-            </div></article>
-          }))}
+          {modal.type === "planner" && (
+            <Planner
+              data={data}
+              send={send}
+              task={data.tasks.find((t) => t.id === modal.taskId)}
+              idea={data.ideas.find((i) => i.id === modal.ideaId)}
+              onClose={() => {
+                if (modal.ideaId) setTab("tasks");
+                close();
+              }}
+            />
+          )}
+          {modal.type === "record" && (
+            <div className="record">
+              <h2>{modal.item.title || modal.item.text}</h2>
+              <Metadata item={modal.item} />
+              <Artifacts task={modal.item} />
+              {modal.item.steps?.map((s, i) => (
+                <p key={i}>
+                  {s.done ? "✓" : "○"} {s.text}
+                </p>
+              ))}
+              <p>{modal.item.note}</p>
+              <p>{modal.item.summary}</p>
+              <p>{modal.item.adjust}</p>
+              {modal.item.completedAt && (
+                <p>
+                  完成於{" "}
+                  {new Date(modal.item.completedAt).toLocaleString("zh-TW")}
+                </p>
+              )}
+            </div>
+          )}
+          {modal.type === "reminders" &&
+            (!reminders.length ? (
+              <p>目前沒有到期的提醒。</p>
+            ) : (
+              reminders.map((item) => {
+                const kind = due.includes(item) ? "idea" : "task";
+                return (
+                  <article key={kind + item.id} className="idea-item">
+                    <p>{item.title || item.text}</p>
+                    <div className="idea-actions">
+                      <button
+                        className="text-button"
+                        onClick={() =>
+                          setModal({
+                            type: kind === "idea" ? "schedule" : "editTask",
+                            id: item.id,
+                          })
+                        }
+                      >
+                        編輯
+                      </button>
+                      <button
+                        className="text-button"
+                        onClick={() =>
+                          send({ type: kind + "Snooze", id: item.id })
+                        }
+                      >
+                        10 分後
+                      </button>
+                      <button
+                        className="text-button"
+                        onClick={() =>
+                          send({ type: kind + "Dismiss", id: item.id })
+                        }
+                      >
+                        關閉提醒
+                      </button>
+                    </div>
+                  </article>
+                );
+              })
+            ))}
           {modal.type === "settings" && (
             <Settings data={data} send={send} notice={setToast} />
           )}
@@ -1428,4 +1314,3 @@ export default function App() {
     </div>
   );
 }
-

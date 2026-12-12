@@ -1,14 +1,21 @@
 import React from "react";
 export function Icon({ name, size = 20 }) {
   const paths = {
-    circle:<circle cx="12" cy="12" r="9"/>,
-    moon:<path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/>,
-    sun:<><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></>,
-    history:<path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6m2-3v6l3 2"/>,
-    tasks:<path d="m3 6 2 2 3-4m3 2h10M3 13l2 2 3-4m3 2h10M3 20h18"/>,
-    ideas:<path d="M3 12 6 4h12l3 8v8H3zm0 0h5l2 3h4l2-3h5"/>,
-    spark:<path d="M10 4Q10 13 2 13Q10 13 10 22Q10 13 18 13Q10 13 10 4ZM18 2v6m-3-3h6"/>,
-    reports:<path d="M4 3v17h17M9 15v-4m5 4V5m5 10V8"/>,
+    circle: <circle cx="12" cy="12" r="9" />,
+    moon: <path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z" />,
+    sun: (
+      <>
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+      </>
+    ),
+    history: <path d="M4 10a8.5 8.5 0 1 1 1 7M4 4v6h6m2-3v6l3 2" />,
+    tasks: <path d="m3 6 2 2 3-4m3 2h10M3 13l2 2 3-4m3 2h10M3 20h18" />,
+    ideas: <path d="M3 12 6 4h12l3 8v8H3zm0 0h5l2 3h4l2-3h5" />,
+    spark: (
+      <path d="M10 4Q10 13 2 13Q10 13 10 22Q10 13 18 13Q10 13 10 4ZM18 2v6m-3-3h6" />
+    ),
+    reports: <path d="M4 3v17h17M9 15v-4m5 4V5m5 10V8" />,
     plus: <path d="M12 5v14M5 12h14" />,
     play: <path d="m9 5 11 7-11 7Z" />,
     pause: (
@@ -71,4 +78,3 @@ export function Icon({ name, size = 20 }) {
     </svg>
   );
 }
-
