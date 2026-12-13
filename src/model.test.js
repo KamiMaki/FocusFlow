@@ -568,3 +568,49 @@ it("keeps archived reports intact when moving completed work on the project boar
   expect(archived.boardProject).toBeUndefined();
   expect(removed.history[1]).toEqual(d.history[1]);
 });
+it("ends only the matching AI wait at report publication and measures time before review", () => {
+  let d = setup();
+  const id = d.currentId;
+  d = transition(
+    d,
+    { type: "patch", patch: { projectRepos: { 未分類: "D:/repo" } } },
+    baseTime,
+  );
+  d = transition(d, { type: "cycleStage", id, stage: "waiting" }, baseTime);
+  const event = {
+    type: "reviewReady",
+    id,
+    head: "abc",
+    at: baseTime + 20000,
+    repo: "D:/repo",
+  };
+  d = transition(d, event, baseTime + 30000);
+  expect(d.tasks[0].cycle.entries.at(-1).stage).toBe("ready");
+  expect(transition(d, event, baseTime + 31000)).toBe(d);
+  d = transition(d, { type: "reviewWaiting", id }, baseTime + 40000);
+  expect(d.tasks[0].cycle.entries.map((e) => e.stage)).toEqual([
+    "waiting",
+    "ready",
+    "code",
+  ]);
+  expect(
+    d.tasks[0].cycle.entries[1].until - d.tasks[0].cycle.entries[1].at,
+  ).toBe(20000);
+  expect(d.timer.running).toBe(true);
+});
+it("keeps project repository bindings through rename and discards them on removal", () => {
+  const base = {
+    ...setup(),
+    projects: ["未分類", "A"],
+    projectRepos: { A: "D:/A" },
+  };
+  const d = transition(
+    base,
+    { type: "renameProject", oldName: "A", name: "B" },
+    baseTime,
+  );
+  expect(d.projectRepos).toEqual({ B: "D:/A" });
+  expect(
+    transition(d, { type: "removeProject", name: "B" }, baseTime).projectRepos,
+  ).toEqual({});
+});

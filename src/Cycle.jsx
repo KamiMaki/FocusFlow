@@ -38,7 +38,10 @@ export function Cycle({ task, send, now }) {
       </button>
     );
   }
-  const next = stageKeys[stageKeys.indexOf(entry.stage) + 1];
+  const next =
+    entry.stage === "waiting"
+      ? "code"
+      : stageKeys[stageKeys.indexOf(entry.stage) + 1];
   return (
     <section className="panel cycle-track" aria-label="開發流程">
       <div className="cycle-line">
@@ -85,7 +88,7 @@ export function Cycle({ task, send, now }) {
         (entry.stage === "waiting" || next === "waiting" || !next) && (
           <p className="help">
             {!next
-              ? "請自行完成 Push，再記錄交付。系統不會執行 Git 操作。"
+              ? "可在驗收頁確認推送。若已自行推送，請記錄交付。"
               : entry.stage === "waiting"
                 ? "等待期間可切換任務。收到結果後，請切換到審查程式碼。"
                 : "進入等待階段會自動暫停專注計時。"}

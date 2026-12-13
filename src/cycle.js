@@ -2,6 +2,7 @@ export const stages = {
   plan: "撰寫計畫",
   review: "審查計畫",
   waiting: "等待 AI 開發",
+  ready: "待我驗收",
   code: "審查程式碼",
   report: "驗收報告",
   push: "準備 Push",

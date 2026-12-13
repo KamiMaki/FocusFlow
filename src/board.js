@@ -41,7 +41,8 @@ export function projectRows(data, now = Date.now()) {
     const selected = task.id === data.currentId;
     if (selected) row.current = task;
     if (stage === "waiting") row.waiting++;
-    if (["review", "code", "report", "push"].includes(stage)) row.review++;
+    if (["review", "ready", "code", "report", "push"].includes(stage))
+      row.review++;
     if (task.targetDate && task.targetDate < today) row.overdue++;
     const timing =
       selected &&

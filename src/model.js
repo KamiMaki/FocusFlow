@@ -1,3 +1,4 @@
+import { repoFor } from "./reviewFlow.js";
 import { todayKey, nowHM, applyRollover } from "./logic.js";
 import { finishCycle, focusAt, moveCycle } from "./cycle.js";
 import { orderedTasks } from "./ordering.js";
@@ -323,6 +324,61 @@ export function transition(input, action, now = Date.now()) {
   switch (action.type) {
     case "tick":
       return data;
+    case "reviewReady": {
+      const t = data.tasks.find((t) => t.id === action.id);
+      if (
+        !t ||
+        t.done ||
+        repoFor(data, t) !== action.repo ||
+        !action.head ||
+        t.review?.returnedHead === action.head
+      )
+        return data;
+      const last = t.cycle?.entries.at(-1);
+      const at = Math.min(now, Math.floor(action.at || now));
+      if (isWaiting(t) && at < last.at) return data;
+      if (
+        t.reviewReady?.head === action.head &&
+        t.reviewReady.repo === action.repo
+      )
+        return data;
+      const patch = {
+        reviewReady: { head: action.head, at, repo: action.repo },
+      };
+      if (isWaiting(t))
+        patch.cycle = moveCycle(t.cycle, "ready", at, focusAt(data, t.id, 0));
+      return transition(data, { type: "updateTask", id: t.id, patch }, now);
+    }
+    case "reviewDelivered": {
+      const t = data.tasks.find((t) => t.id === action.id);
+      if (!t || !action.delivery?.head) return data;
+      const patch = { delivery: action.delivery };
+      if (t.id === data.currentId && data.timer.phase === "focus")
+        data = transition(data, { type: "pause", silent: true }, now);
+      if (t.cycle && !t.cycle.closedAt) {
+        const spent = focusAt(data, t.id, liveFocusSeconds(data, now));
+        patch.cycle = moveCycle(
+          moveCycle(t.cycle, "push", now, spent),
+          "delivered",
+          now,
+          spent,
+        );
+      }
+      return transition(data, { type: "updateTask", id: t.id, patch }, now);
+    }
+    case "reviewCi": {
+      const t = data.tasks.find((t) => t.id === action.id);
+      if (!t?.delivery || t.delivery.head !== action.head) return data;
+      return transition(
+        data,
+        {
+          type: "updateTask",
+          id: t.id,
+          patch: { delivery: { ...t.delivery, ci: action.ci } },
+        },
+        now,
+      );
+    }
     case "cycleStage": {
       const task = current();
       if (!task || task.done || task.id !== action.id) return data;
@@ -341,7 +397,12 @@ export function transition(input, action, now = Date.now()) {
       );
     }
     case "reviewWaiting": {
-      if (!isWaiting(data.tasks.find((t) => t.id === action.id))) return data;
+      const target = data.tasks.find((t) => t.id === action.id && !t.done);
+      if (
+        !target ||
+        (!isWaiting(target) && target.cycle?.entries.at(-1)?.stage !== "ready")
+      )
+        return data;
       data = transition(data, { type: "select", id: action.id }, now);
       if (data.timer.phase === "break")
         data = transition(data, { type: "endBreak" }, now);
@@ -349,7 +410,10 @@ export function transition(input, action, now = Date.now()) {
     }
     case "start": {
       if (!current() || current().done || data.timer.running) return data;
-      if (isWaiting(current()))
+      if (
+        isWaiting(current()) ||
+        current().cycle?.entries.at(-1)?.stage === "ready"
+      )
         data = transition(
           data,
           { type: "cycleStage", id: data.currentId, stage: "code" },
@@ -653,6 +717,17 @@ export function transition(input, action, now = Date.now()) {
         (!removing && data[list].includes(name))
       )
         return data;
+      const projectRepos = { ...data.projectRepos };
+      if (project && Object.hasOwn(projectRepos, old)) {
+        if (!removing)
+          Object.defineProperty(projectRepos, name, {
+            value: projectRepos[old],
+            enumerable: true,
+            configurable: true,
+            writable: true,
+          });
+        delete projectRepos[old];
+      }
       const update = (item) =>
         item[field] === old ? { ...item, [field]: name } : item;
       return {
@@ -664,6 +739,7 @@ export function transition(input, action, now = Date.now()) {
         ideas: data.ideas.map(update),
         ...(project
           ? {
+              projectRepos,
               // Reports retain the original project name even as board groups move.
               history: data.history.map((day) =>
                 !day.tasks

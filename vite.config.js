@@ -1,3 +1,5 @@
+import { reviewAPI } from "./server/review.js";
+import { deliveryAPI } from "./server/delivery.js";
 import { readBody } from "./server/body.js";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
@@ -29,6 +31,13 @@ function ensureSeed() {
 // middleware intercepts /api/data before any other plugin can touch it.
 function dataApiPlugin() {
   function configure(server) {
+    server.middlewares.use("/api/review", reviewAPI());
+    server.middlewares.use(
+      "/api/delivery",
+      deliveryAPI({
+        readWorkspace: () => JSON.parse(fs.readFileSync(DATA_FILE, "utf8")),
+      }),
+    );
     server.middlewares.use("/api/opencode", openCodeAPI());
     server.middlewares.use("/api/data", async (req, res) => {
       try {
