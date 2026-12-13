@@ -1,0 +1,101 @@
+.thinking,
+.thinking article {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.thinking {
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--text);
+}
+.thinking article,
+.thinking .think-hint {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--inset);
+  padding: 14px;
+}
+.thinking article + article {
+  margin-top: 10px;
+}
+.thinking p,
+.thinking pre {
+  font: inherit;
+  white-space: pre-wrap;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.thinking pre {
+  max-height: 220px;
+  overflow: auto;
+  font-size: 13px;
+}
+.thinking small,
+.thinking summary {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+.thinking summary {
+  cursor: pointer;
+  display: list-item;
+}
+.thinking details[open] summary {
+  margin-bottom: 9px;
+}
+.thinking textarea {
+  margin: 0;
+  line-height: 1.7;
+  resize: vertical;
+}
+.thinking .think-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.thinking .think-row input[type="number"] {
+  margin: 0;
+  width: 110px;
+}
+.thinking .think-row input[type="checkbox"] {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+.thinking .think-row .primary,
+.thinking .think-row .secondary {
+  margin-left: auto;
+}
+.thinking .think-switch {
+  padding: 4px;
+  gap: 4px;
+  background: var(--inset);
+  border-radius: 12px;
+}
+.thinking .think-switch button {
+  padding: 8px;
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 14px;
+  border: 0;
+  flex: 1;
+  background: transparent;
+  white-space: nowrap;
+}
+.thinking .think-switch button:is(:hover, [aria-pressed="true"]) {
+  color: var(--accent);
+  background: var(--surface);
+  box-shadow: 0 1px 6px #1526470b;
+}
+.thinking .think-memory {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.thinking .think-memory article {
+  margin-top: 8px;
+}
