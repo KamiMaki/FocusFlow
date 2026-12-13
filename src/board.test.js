@@ -96,3 +96,44 @@ it("keeps delivered work active until the user closes it", () => {
     shipped,
   ]);
 });
+it("filters ready and overdue tasks without changing completion totals or mistaking old reports for new arrivals", async () => {
+  const { boardView } = await import("./board.js");
+  const ready = { ...task, id: 1, reviewReady: { repo: "repo", head: "a" } };
+  const accepted = { ...ready, id: 2, review: { head: "a", acceptedAt: 10 } };
+  const rejected = { ...ready, id: 3, review: { returnedHead: "a" } };
+  const waiting = {
+    ...task,
+    id: 4,
+    cycle: { entries: [{ stage: "waiting" }] },
+    targetDate: "2026-12-13",
+  };
+  const data = {
+    ...base,
+    projectRepos: { [project]: "repo" },
+    tasks: [
+      ready,
+      accepted,
+      rejected,
+      waiting,
+      { ...task, id: 5, done: true },
+      { ...task, id: 6, project: "畫面" },
+    ],
+    settings: { boardPins: ["畫面"] },
+  };
+  const rows = projectRows(data, now);
+  const all = boardView(rows, "", "all", now);
+  expect(all.matches.map((r) => r.project)).toEqual(["畫面", project]);
+  expect(all.counts).toMatchObject({ ready: 1, overdue: 4, waiting: 1 });
+  expect(boardView(rows, "結", "ready", now).matches).toMatchObject([
+    { project, percent: 20, total: 5, active: [ready], planned: [] },
+  ]);
+  expect(boardView(rows, "結", "overdue", now).counts.overdue).toBe(3);
+  expect(boardView(rows, "", "waiting", now).matches[0].active).toEqual([
+    waiting,
+  ]);
+  const changed = projectRows(
+    { ...data, projectRepos: { [project]: "new" } },
+    now,
+  );
+  expect(boardView(changed, "", "ready", now).matches).toEqual([]);
+});
