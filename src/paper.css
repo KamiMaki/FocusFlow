@@ -539,3 +539,146 @@ body {
     }
   }
 }
+.app-header .main-nav {
+  gap: clamp(8px, 1.6vw, 26px);
+}
+.ff-reflect {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 21px;
+}
+.ff-reflect button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 15px;
+  color: var(--muted);
+}
+.ff-reflect button:hover {
+  background: var(--hover);
+}
+.ff-reflect button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: var(--paper-edge);
+  border-color: var(--border);
+}
+.ff-studio .ff-plan {
+  display: grid;
+  grid-template-columns: minmax(230px, 0.76fr) minmax(0, 2fr);
+  gap: clamp(18px, 3.1vw, 48px);
+  max-width: none;
+  align-items: start;
+}
+.ff-context {
+  line-height: 1.8;
+  padding-top: 10px;
+}
+.ff-context small {
+  letter-spacing: 0.04em;
+}
+.ff-context h2 {
+  margin-bottom: 2px;
+}
+.ff-context p {
+  font-size: 15px;
+  white-space: pre-line;
+}
+.ff-context hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 24px 0;
+}
+.ff-context ul {
+  padding-left: 20px;
+  font-size: 15px;
+  color: var(--secondary);
+}
+.ff-plan .thinking {
+  gap: 16px;
+}
+.ff-plan .think-switch {
+  padding: 4px;
+  background: color-mix(in srgb, var(--border) 47%, var(--inset));
+  margin-bottom: 3px;
+}
+.ff-plan .thinking textarea {
+  background: var(--surface);
+  padding: 18px 20px;
+  border-radius: 13px;
+  line-height: 1.8;
+  font-size: 16px;
+}
+.ff-plan .thinking textarea:focus-visible {
+  outline: 3px solid var(--selected);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+.ff-plan .thinking article {
+  background: var(--surface);
+  border-color: var(--border);
+  padding: 24px;
+  box-shadow: var(--paper-edge);
+}
+.ff-plan .ff-thread > small {
+  font-size: 13px;
+}
+.ff-plan .ff-thread p {
+  line-height: 1.9;
+}
+.ff-plan .ff-thread .ff-author {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  color: var(--accent);
+}
+.ff-plan .thinking .ff-answer {
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.95;
+}
+.ff-plan .ff-suggestions button,
+.ff-thread .text-button {
+  border-radius: 18px;
+  padding: 7px 14px;
+  background: var(--selected);
+  color: var(--accent);
+  font-size: 14px;
+}
+.ff-plan .ff-suggestions button:hover,
+.ff-thread .text-button:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.ff-empty-thought {
+  padding: 22px 0 4px;
+}
+.ff-empty-thought strong {
+  font-size: 21px;
+  font-weight: 550;
+}
+.ff-empty-thought p {
+  margin-top: 8px;
+}
+.ff-plan ::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.ff-review .ff-patch:focus-visible {
+  outline-offset: -2px;
+}
+@media (max-width: 900px) {
+  .ff-studio .ff-plan {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -57,6 +57,39 @@ export function Studio({ task, page, back, data, send, saveStatus }) {
       </div>
       {tab === "plan" && (
         <div className="ff-plan">
+          <aside className="ff-context">
+            <small>任務摘要</small>
+            <h2>{task.project}</h2>
+            <p>
+              {task.kind}　·　預計 {task.estimateMin} 分鐘
+            </p>
+            {task.note && <p>{task.note}</p>}
+            {task.targetDate && <small>目標日 {task.targetDate}</small>}
+            <hr />
+            <small>這次的計畫</small>
+            <p>
+              {task.confirmedPlanId
+                ? "已確認版本"
+                : task.planVersions?.length
+                  ? "等待確認"
+                  : "還沒有儲存版本"}
+            </p>
+            {task.steps.length > 0 && (
+              <ul>
+                {task.steps.map((step, i) => (
+                  <li key={i}>
+                    {step.done ? "✓ " : ""}
+                    {step.text}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {task.confirmedPlanId && (
+              <button className="text-button" onClick={() => setTab("work")}>
+                交接開發 →
+              </button>
+            )}
+          </aside>
           <Thinking {...{ task, data, send, now: Date.now() }} />
         </div>
       )}

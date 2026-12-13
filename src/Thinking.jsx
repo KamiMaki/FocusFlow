@@ -18,6 +18,7 @@ export function Thinking(props) {
 function Workspace({ task, data, send, now = Date.now() }) {
   const memory = useMemo(() => experience(data, task), [data, task]);
   const [share, choose] = useState(false);
+  const [excerpt, setExcerpt] = useState(null);
   const [view, setView] = useState("ask");
   const [preview, setPreview] = useState("");
   const textarea = useRef(null);
@@ -39,13 +40,11 @@ function Workspace({ task, data, send, now = Date.now() }) {
           total: memory.cases.length,
           median: memory.median,
           p80: memory.p80,
-          cases: memory.cases
-            .slice(0, 3)
-            .map((c) => ({
-              title: c.title,
-              minutes: c.minutes,
-              lesson: c.lesson.slice(0, 500),
-            })),
+          cases: memory.cases.slice(0, 3).map((c) => ({
+            title: c.title,
+            minutes: c.minutes,
+            lesson: c.lesson.slice(0, 500),
+          })),
         }
       : undefined;
   const canAsk = model && !waiting && question.trim();
@@ -73,20 +72,39 @@ function Workspace({ task, data, send, now = Date.now() }) {
   }
   function turn(t) {
     return (
-      <article key={t.id}>
+      <article key={t.id} className="ff-thread">
         <small>你 · {new Date(t.at).toLocaleString("zh-TW")}</small>
         <p>{t.question}</p>
-        <small>{t.model}</small>
+        <small className="ff-author">OpenCode　·　{t.model}</small>
         {t.answer ? (
           <>
-            <p>{t.answer}</p>
+            <p
+              className="ff-answer"
+              onMouseUp={(e) => {
+                const selection = window.getSelection();
+                const text =
+                  selection &&
+                  e.currentTarget.contains(selection.anchorNode) &&
+                  e.currentTarget.contains(selection.focusNode)
+                    ? selection.toString().trim()
+                    : "";
+                setExcerpt(text ? { id: t.id, text } : null);
+              }}
+            >
+              {t.answer}
+            </p>
             <div className="think-row">
               <button
                 type="button"
                 className="text-button"
-                onClick={() => useAnswer(t.answer, "plan")}
+                onClick={() =>
+                  useAnswer(
+                    excerpt?.id === t.id ? excerpt.text : t.answer,
+                    "plan",
+                  )
+                }
               >
-                加入計畫草稿
+                {excerpt?.id === t.id ? "將選取段落加入計畫" : "加入計畫草稿"}
               </button>
               <button
                 type="button"
@@ -157,7 +175,16 @@ function Workspace({ task, data, send, now = Date.now() }) {
               {thoughts.slice(0, -1).map(turn)}
             </details>
           )}
-          {latest && turn(latest)}
+          {latest ? (
+            turn(latest)
+          ) : (
+            <div className="ff-empty-thought">
+              <strong>哪一點還沒想清楚？</strong>
+              <p>
+                從一個問題開始，或選下方的方式整理。回覆後可選取段落放進計畫。
+              </p>
+            </div>
+          )}
           <textarea
             ref={textarea}
             aria-label="想和 OpenCode 討論什麼"
@@ -177,7 +204,7 @@ function Workspace({ task, data, send, now = Date.now() }) {
               }
             }}
           />
-          <div className="think-row">
+          <div className="think-row ff-suggestions">
             <button
               type="button"
               className="text-button"
