@@ -1,0 +1,79 @@
+.ff-sessions,
+.ff-repo-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.ff-sessions {
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: var(--inset);
+  border-radius: 14px;
+  font-size: 14px;
+  color: var(--text);
+}
+.ff-sessions header,
+.ff-session-row,
+.ff-repo-editor > div,
+.ff-session-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ff-sessions header svg,
+.ff-session-link {
+  color: var(--accent);
+}
+.ff-sessions header button,
+.ff-session-row button {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.ff-sessions .text-button {
+  font-size: 13px;
+  padding: 4px 0;
+}
+.ff-sessions small,
+.ff-session-row > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.ff-session-link span,
+.ff-session-row > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ff-session-link {
+  text-decoration: none;
+  padding: 5px 0;
+}
+.ff-session-link:hover span,
+.ff-session-link:focus-visible span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ff-session-row + .ff-session-row {
+  border-top: 1px solid var(--line);
+}
+.ff-session-list {
+  max-height: 166px;
+  overflow: auto;
+}
+.ff-repo-editor label {
+  display: grid;
+  gap: 4px;
+}
+.ff-repo-editor input {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+}
+.ff-repo-editor > div {
+  flex-wrap: wrap;
+}
+.ff-sessions .secondary {
+  font-size: 14px;
+  padding: 6px 10px;
+}
