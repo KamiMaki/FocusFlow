@@ -74,7 +74,7 @@ export async function runCLI(args, prompt = "") {
   }
 }
 
-function sameOrigin(req) {
+export function sameOrigin(req) {
   const { host, origin } = req.headers;
   const remote = req.socket.remoteAddress;
   if (!["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(remote)) return false;
@@ -131,6 +131,23 @@ async function listMetadata(key, run) {
     const rows = JSON.parse(await run(["db", sessionsSQL, "--format", "json"]));
     return rows.map(({ id, title, directory }) => ({ id, title, directory }));
   }
+}
+
+export async function generateText(model, prompt, run = runCLI) {
+  if (typeof model !== "string" || !modelId.test(model)) throw new Error("model");
+  const args = [
+    "run",
+    ...((await isV2(run)) ? ["--standalone"] : []),
+    "--agent",
+    agent,
+    "--title",
+    "FocusFlow",
+    "--format",
+    "json",
+    "--model",
+    model,
+  ];
+  return answer(await run(args, prompt));
 }
 
 export function openCodeAPI(run = runCLI) {
@@ -200,18 +217,7 @@ export function openCodeAPI(run = runCLI) {
       if (busy) return reply(409, { error: "OpenCode 正在整理，請稍候。" });
       busy = true;
       try {
-        const args = [
-          "run",
-          ...((await isV2(run)) ? ["--standalone"] : []),
-          "--agent",
-          agent,
-          "--title",
-          "FocusFlow",
-          "--format",
-          "json",
-        ];
-        args.push("--model", model);
-        return reply(200, { text: answer(await run(args, prompt)) });
+        return reply(200, { text: await generateText(model, prompt, run) });
       } finally {
         busy = false;
       }
