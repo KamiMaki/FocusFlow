@@ -1,8 +1,11 @@
 import React, { useState } from "react";
+import { orderedTasks } from "./ordering.js";
+import { todayKey } from "./logic.js";
+import "./queue.css";
 import { Icon } from "./Icon.jsx";
 import { dueIdeas, dueTasks } from "./model.js";
 
-export function Metadata({ item }) {
+export function Metadata({ item, today }) {
   return (
     <span className="meta">
       {item.kind && item.kind !== "工作" && <span>{item.kind}</span>}
@@ -12,7 +15,13 @@ export function Metadata({ item }) {
       {item.tags?.map((tag) => (
         <span key={tag}>#{tag}</span>
       ))}
-      {item.targetDate && <span>目標 {item.targetDate}</span>}
+      {item.targetDate && (
+        <span className={item.targetDate < today ? "past-target" : ""}>
+          {item.targetDate === today
+            ? "今天到期"
+            : (item.targetDate < today ? "逾期 " : "目標 ") + item.targetDate}
+        </span>
+      )}
       {!item.dismissedAt && item.remindAt && (
         <span>
           <Icon name="bell" size={13} />{" "}
@@ -34,16 +43,25 @@ export function Metadata({ item }) {
 export function Queue({ data, send, setModal, tab, setTab, now, quiet }) {
   const [query, search] = useState("");
   const [project, setProject] = useState("");
-  const [sort, setSort] = useState("");
+  const [inboxSort, setInboxSort] = useState("manual");
+  const [pending, setPending] = useState(null);
   const [done, setDone] = useState(false);
   const ideas = tab === "ideas";
+  const sort = ideas ? inboxSort : data.settings.taskSort || "smart";
   const records = ideas ? data.ideas : data.tasks;
   const due = quiet ? [] : ideas ? dueIdeas(data, now) : dueTasks(data, now);
   const activeProject = data.projects.includes(project) ? project : "";
-  const items = records.filter(
+  const ordered = done
+    ? records
+        .filter((t) => t.done)
+        .sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0))
+    : ideas
+      ? orderedTasks({ tasks: records, settings: { taskSort: sort } }, now)
+      : orderedTasks(data, now);
+  const today = todayKey(new Date(now));
+  const items = ordered.filter(
     (item) =>
-      !!item.done === done &&
-      (ideas || !activeProject || item.project === activeProject) &&
+      (!activeProject || (item.project || "未分類") === activeProject) &&
       query
         .toLowerCase()
         .trim()
@@ -65,15 +83,18 @@ export function Queue({ data, send, setModal, tab, setTab, now, quiet }) {
             .includes(word),
         ),
   );
-  if (sort === "date")
-    items.sort((a, b) =>
-      (a.targetDate || "9999").localeCompare(b.targetDate || "9999"),
-    );
-  if (sort === "priority")
-    items.sort(
-      (a, b) => "高中低".indexOf(a.priority) - "高中低".indexOf(b.priority),
-    );
-  const add = () => setModal({ type: ideas ? "capture" : "task" });
+  const canMove = !done && !ideas && sort === "manual";
+  const movable = canMove ? items.filter((t) => t.id !== data.currentId) : [];
+  const add = () => {
+    setDone(false);
+    search("");
+    setPending(null);
+    setModal({ type: ideas ? "capture" : "task", project: activeProject });
+  };
+  const selectTask = (id) => {
+    setPending(null);
+    send({ type: "select", id });
+  };
   return (
     <aside className="panel queue">
       <div className="queue-tabs">
@@ -85,6 +106,7 @@ export function Queue({ data, send, setModal, tab, setTab, now, quiet }) {
             key={id}
             aria-pressed={tab === id}
             onClick={() => {
+              setPending(null);
               setTab(id);
               setDone(false);
               search("");
@@ -97,65 +119,96 @@ export function Queue({ data, send, setModal, tab, setTab, now, quiet }) {
           </button>
         ))}
         <button
-          className="icon-button"
+          className="icon-button queue-add"
           aria-label={ideas ? "新增想法" : "新增任務"}
           onClick={add}
         >
-          <Icon name="plus" />
+          <Icon name="plus" size={16} />
+          新增
         </button>
-      </div>
-      <div className="filters">
-        <input
-          type="search"
-          aria-label="搜尋清單"
-          placeholder="搜尋標題、#標籤、類別…"
-          value={query}
-          onChange={(e) => search(e.target.value)}
-        />
-        <select
-          aria-label="排序"
-          value={sort}
-          onChange={(e) => setSort(e.target.value)}
-        >
-          <option value="">預設順序</option>
-          <option value="date">目標日期</option>
-          <option value="priority">優先度</option>
-        </select>
       </div>
       <div className="queue-options">
         <button
           className="text-button"
           aria-pressed={!done}
-          onClick={() => setDone(false)}
+          onClick={() => {
+            setDone(false);
+            setPending(null);
+          }}
         >
           {ideas ? "待整理" : "待辦"}
         </button>
         <button
           className="text-button"
           aria-pressed={done}
-          onClick={() => setDone(true)}
+          onClick={() => {
+            setDone(true);
+            setPending(null);
+          }}
         >
           {ideas ? "已處理" : "已完成"} {records.filter((i) => i.done).length}
         </button>
-        {!ideas && (
+        <button
+          className="text-button queue-manage"
+          onClick={() => setModal({ type: "projects" })}
+        >
+          專案與類別
+        </button>
+      </div>
+      <div className="queue-filters">
+        <select
+          aria-label="專案篩選"
+          value={activeProject}
+          onChange={(e) => {
+            setProject(e.target.value);
+            setPending(null);
+          }}
+        >
+          <option value="">所有專案</option>
+          {data.projects.map((p) => (
+            <option key={p}>{p}</option>
+          ))}
+        </select>
+        {!done && (
           <select
-            aria-label="專案篩選"
-            value={activeProject}
-            onChange={(e) => setProject(e.target.value)}
+            aria-label="排序"
+            value={sort}
+            onChange={(e) => {
+              setPending(null);
+              if (ideas) setInboxSort(e.target.value);
+              else
+                send({ type: "settings", patch: { taskSort: e.target.value } });
+            }}
           >
-            <option value="">所有專案</option>
-            {data.projects.map((p) => (
-              <option key={p}>{p}</option>
-            ))}
+            <option value="smart">智慧排序</option>
+            <option value="date">日期優先</option>
+            <option value="priority">優先度</option>
+            <option value="manual">{ideas ? "最新收件" : "手動排序"}</option>
           </select>
         )}
+        <input
+          type="search"
+          aria-label="搜尋清單"
+          placeholder="搜尋文字、#標籤"
+          value={query}
+          onChange={(e) => {
+            search(e.target.value);
+            setPending(null);
+          }}
+        />
       </div>
+      {!done && sort === "smart" && ordered.length > 1 && (
+        <p className="queue-hint">逾期 → 今天 → 其餘依優先度與日期</p>
+      )}
+      {canMove && (
+        <p className="queue-hint">目前任務固定在最上方，其餘用箭頭調整順序。</p>
+      )}
       <div className="queue-list">
         {!items.length && (
           <div className="inbox-empty">
             <Icon name={tab} size={32} />
             <p>
-              {query || (!ideas && activeProject)
+              {query || activeProject
                 ? "沒有符合的項目"
                 : done
                   ? "還沒有完成的紀錄"
@@ -163,11 +216,31 @@ export function Queue({ data, send, setModal, tab, setTab, now, quiet }) {
                     ? "把想到的事先放在這裡"
                     : "目前沒有待辦任務"}
             </p>
+            {query || activeProject ? (
+              <button
+                className="text-button"
+                onClick={() => {
+                  search("");
+                  setProject("");
+                }}
+              >
+                清除篩選
+              </button>
+            ) : (
+              !done && (
+                <button className="text-button" onClick={add}>
+                  {ideas ? "記下想法" : "加入第一件任務"}
+                </button>
+              )
+            )}
           </div>
         )}
         {items.map((item) => {
           const { id } = item;
           const active = !ideas && data.currentId === id;
+          const pos = movable.indexOf(item);
+          const confirmSwitch =
+            !ideas && !done && !active && data.timer.running;
           const edit = () =>
             setModal({ type: ideas ? "schedule" : "editTask", id });
           return (
@@ -175,13 +248,16 @@ export function Queue({ data, send, setModal, tab, setTab, now, quiet }) {
               <div className="entry-line">
                 <button
                   className="task-select"
+                  title={done ? "查看紀錄" : ideas || active ? "編輯" : "切換到這項任務"}
                   aria-pressed={active}
                   onClick={() =>
                     done
                       ? setModal({ type: "record", item })
-                      : ideas
+                      : ideas || active
                         ? edit()
-                        : send({ type: "select", id })
+                        : confirmSwitch
+                          ? setPending(id)
+                          : selectTask(id)
                   }
                 >
                   <span className="entry-icon">
@@ -199,7 +275,19 @@ export function Queue({ data, send, setModal, tab, setTab, now, quiet }) {
                     />
                   </span>
                   <span className="task-copy">
-                    <strong>{item.title || item.text}</strong>
+                    <strong>
+                      {active && (
+                        <span className="queue-current">
+                          {data.timer.running && data.timer.phase === "focus"
+                            ? "專注中"
+                            : "目前"}
+                        </span>
+                      )}
+                      {item.title || item.text}
+                    </strong>
+                    {ideas && item.project && item.project !== "未分類" && (
+                      <span>{item.project}</span>
+                    )}
                     {!ideas && (
                       <span>
                         {item.project} · {item.estimateMin} 分鐘
@@ -211,7 +299,10 @@ export function Queue({ data, send, setModal, tab, setTab, now, quiet }) {
                             " 步"}
                       </span>
                     )}
-                    <Metadata item={item} />
+                    <Metadata
+                      item={item}
+                      today={done || quiet ? undefined : today}
+                    />
                   </span>
                 </button>
                 {!done && (
@@ -223,19 +314,45 @@ export function Queue({ data, send, setModal, tab, setTab, now, quiet }) {
                     <Icon name="edit" size={16} />
                   </button>
                 )}
-                {!done && !ideas && !sort && (
-                  <button
-                    className="icon-button"
-                    disabled={data.tasks.indexOf(item) === 0}
-                    aria-label={"提前 " + item.title}
-                    onClick={() =>
-                      send({ type: "moveTask", id, direction: -1 })
-                    }
-                  >
-                    <Icon name="up" size={16} />
-                  </button>
-                )}
+                {canMove &&
+                  !active &&
+                  [-1, 1].map((direction) => {
+                    const target = movable[pos + direction];
+                    return (
+                      <button
+                        key={direction}
+                        className="icon-button"
+                        disabled={!target}
+                        aria-label={
+                          (direction < 0 ? "提前 " : "延後 ") + item.title
+                        }
+                        onClick={() =>
+                          send({ type: "moveTask", id, otherId: target.id })
+                        }
+                      >
+                        <Icon name={direction < 0 ? "up" : "down"} size={16} />
+                      </button>
+                    );
+                  })}
               </div>
+              {confirmSwitch && pending === id && (
+                <div className="queue-confirm">
+                  <p>
+                    {data.timer.phase === "break"
+                      ? "切換會結束休息。"
+                      : "切換會結算目前工時並暫停計時。"}
+                  </p>
+                  <button
+                    className="secondary"
+                    onClick={() => setPending(null)}
+                  >
+                    {data.timer.phase === "break" ? "繼續休息" : "繼續目前任務"}
+                  </button>
+                  <button className="primary" onClick={() => selectTask(id)}>
+                    確認切換
+                  </button>
+                </div>
+              )}
               {done ? (
                 <div className="idea-actions">
                   <button
@@ -296,7 +413,7 @@ export function Queue({ data, send, setModal, tab, setTab, now, quiet }) {
               {due.includes(item) && (
                 <div className="idea-actions">
                   <Icon name="bell" size={16} />
-                  已到期
+                  提醒時間到了
                   <button
                     className="text-button"
                     onClick={() =>
@@ -319,18 +436,6 @@ export function Queue({ data, send, setModal, tab, setTab, now, quiet }) {
           );
         })}
       </div>
-      <button className="add-task" onClick={add}>
-        <Icon name="plus" size={17} />
-        {ideas ? "記下想法" : "加入任務"}
-      </button>
-      {!ideas && (
-        <button
-          className="manage-projects text-button"
-          onClick={() => setModal({ type: "projects" })}
-        >
-          管理專案
-        </button>
-      )}
     </aside>
   );
 }

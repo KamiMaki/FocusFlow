@@ -1,0 +1,109 @@
+.queue .queue-tabs {
+  gap: clamp(8px, 1.35vw, 18px);
+  flex-wrap: wrap;
+}
+.queue .queue-tabs .queue-add {
+  width: auto;
+  padding: 0 10px;
+  gap: 3px;
+  font-size: 14px;
+  border: 1px solid var(--line);
+}
+.queue .queue-options {
+  margin: 8px 0;
+  gap: 13px;
+  flex-wrap: wrap;
+}
+.queue .queue-manage {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--muted);
+}
+.queue-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.queue-filters select,
+.queue-filters input {
+  font-size: 14px;
+  padding: 7px;
+  min-width: 0;
+  min-height: 38px;
+  text-overflow: ellipsis;
+}
+.queue-filters input {
+  grid-column: 1/-1;
+}
+.queue-filters select:only-of-type {
+  grid-column: 1/-1;
+}
+.queue-hint {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.queue .queue-current {
+  color: var(--accent);
+  font-size: 12px;
+  padding-right: 8px;
+  white-space: nowrap;
+}
+.queue .task-copy > span {
+  overflow-wrap: anywhere;
+}
+.queue .entry .task-copy strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.queue .queue-confirm {
+  margin: 0 0 12px 24px;
+  font-size: 14px;
+  color: var(--secondary);
+}
+.queue-confirm button {
+  font-size: 14px;
+  min-height: 36px;
+  margin: 7px 6px 0 0;
+  padding: 6px 10px;
+}
+.queue .meta .past-target {
+  color: var(--error);
+}
+.queue .entry .icon-button {
+  min-height: 35px;
+  width: 32px;
+}
+.queue {
+  container-type: inline-size;
+}
+@container (max-width: 330px) {
+  .queue .queue-tabs button:not(.icon-button) svg {
+    display: none;
+  }
+  .queue .queue-tabs {
+    gap: 8px;
+  }
+  .queue .queue-tabs .queue-add {
+    padding-inline: 7px;
+  }
+  .queue .entry {
+    padding-inline: 6px;
+  }
+}
+
+@container (min-width: 365px) {
+  .queue-filters {
+    grid-template-columns:minmax(94px,1fr) auto minmax(138px,1.4fr);
+  }
+  .queue-filters input {
+    grid-column:auto;
+  }
+  .queue-filters select:only-of-type {
+    grid-column: 1/3;
+  }
+}

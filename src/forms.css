@@ -27,3 +27,35 @@
     grid-column: 1 / -1;
   }
 }
+
+.planning-choice {
+  min-width: 0;
+}
+.planning-choice > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 7px;
+}
+.planning-choice .text-button {
+  min-height: 0;
+  color: var(--accent);
+  padding: 0;
+  font-size: 13px;
+}
+.planning-choice select,
+.planning-choice input {
+  margin: 0;
+  width: 100%;
+  font-size: 1rem;
+}
+.capture-options .planning-fields > label:has([name="priority"]),
+.capture-options .planning-fields > label:has([name="targetDate"]) {
+  grid-row: 2;
+}
+@media (max-width: 560px) {
+  .capture-options .planning-fields > label:has([name="targetDate"]) {
+    grid-row: auto;
+  }
+}

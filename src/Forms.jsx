@@ -19,24 +19,71 @@ function readPlanning(form) {
     .split(/[\s,，、#]+/)
     .filter(Boolean);
   return {
-    kind: fields.get("kind"),
+    project: fields.get("project").trim(),
+    kind: fields.get("kind").trim(),
     priority: fields.get("priority"),
     tags: [...new Set(tags)],
     targetDate: fields.get("targetDate"),
   };
 }
 
-function PlanningFields({ item, children }) {
+function NamedChoice({ name, label, options, initial }) {
+  const [creating, setCreating] = useState(false);
+  const [value, setValue] = useState(initial);
+  const [draft, setDraft] = useState("");
+  const id = React.useId();
+  return (
+    <div className="planning-choice">
+      <div>
+        <label htmlFor={id}>{label}</label>
+        <button
+          type="button"
+          className="text-button"
+          aria-label={creating ? "選擇既有" + label : "新增" + label}
+          onClick={() => setCreating(!creating)}
+        >
+          {creating ? "選擇既有" : "＋ 新增"}
+        </button>
+      </div>
+      {creating ? (
+        <input
+          autoFocus
+          name={name}
+          id={id}
+          required
+          maxLength={60}
+          pattern=".*\S.*"
+          title="請輸入名稱，不可只填空白"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder={"輸入新" + label + "名稱"}
+        />
+      ) : (
+        <select
+          name={name}
+          id={id}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        >
+          {[...new Set([...(options || []), initial])].map((option) => (
+            <option key={option}>{option}</option>
+          ))}
+        </select>
+      )}
+    </div>
+  );
+}
+
+function PlanningFields({ item, kinds, children, project }) {
   return (
     <div className="planning-fields">
-      <label>
-        類別
-        <select name="kind" defaultValue={item?.kind || "工作"}>
-          <option>工作</option>
-          <option>個人</option>
-          <option>溝通</option>
-        </select>
-      </label>
+      {project}
+      <NamedChoice
+        name="kind"
+        label="類別"
+        options={["工作", "個人", "溝通", ...(kinds || [])]}
+        initial={item?.kind || "工作"}
+      />
       <label>
         優先度
         <select name="priority" defaultValue={item?.priority || "中"}>
@@ -67,6 +114,7 @@ function PlanningFields({ item, children }) {
 
 export function TaskForm({
   projects,
+  kinds,
   task,
   initialProject = "未分類",
   onSave,
@@ -89,7 +137,6 @@ export function TaskForm({
     }
     onSave({
       title: title.trim(),
-      project: fields.get("project"),
       estimateMin: Number(fields.get("estimate")),
       ...readPlanning(e.currentTarget),
       remindAt,
@@ -112,14 +159,12 @@ export function TaskForm({
         />
       </label>
       <div className="form-grid">
-        <label>
-          專案
-          <select name="project" defaultValue={task?.project || initialProject}>
-            {projects.map((p) => (
-              <option key={p}>{p}</option>
-            ))}
-          </select>
-        </label>
+        <NamedChoice
+          name="project"
+          label="專案"
+          options={projects}
+          initial={task?.project || initialProject}
+        />
         <label>
           預留時間（分鐘）
           <input
@@ -132,7 +177,7 @@ export function TaskForm({
           />
         </label>
       </div>
-      <PlanningFields item={task}>
+      <PlanningFields item={task} kinds={kinds}>
         <label>
           指定提醒時間
           <input
@@ -160,7 +205,14 @@ export function TaskForm({
   );
 }
 
-export function CaptureForm({ data, idea, draft, setDraft, onSave }) {
+export function CaptureForm({
+  data,
+  idea,
+  draft,
+  setDraft,
+  onSave,
+  initialProject = "未分類",
+}) {
   const [text, setText] = useState(idea?.text || draft || "");
   const [choice, setChoice] = useState(
     idea?.reminder === "time" ? "custom" : idea?.reminder || "none",
@@ -241,8 +293,19 @@ export function CaptureForm({ data, idea, draft, setDraft, onSave }) {
         </label>
       )}
       <details className="capture-options" open={!!idea}>
-        <summary>類別、優先度、標籤與目標日期</summary>
-        <PlanningFields item={idea} />
+        <summary>專案、類別、優先度、標籤與目標日期</summary>
+        <PlanningFields
+          item={idea}
+          kinds={data.kinds}
+          project={
+            <NamedChoice
+              name="project"
+              label="專案"
+              options={data.projects}
+              initial={idea?.project || initialProject}
+            />
+          }
+        />
       </details>
       {error && (
         <p className="form-error" role="alert">
