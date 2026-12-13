@@ -1,3 +1,4 @@
+import { SceneryPicker } from "./Scenery.jsx";
 import { AzureSettings } from "./Azure.jsx";
 import React, { useState } from "react";
 import { ModelSettings, Connections } from "./Assistant.jsx";
@@ -168,6 +169,7 @@ export function Settings({ data, send, notice }) {
   const update = (patch) => send({ type: "settings", patch });
   return (
     <div className="settings-content">
+      <SceneryPicker settings={data.settings} update={update} />
       <Connections />
       <ModelSettings data={data} send={send} />
       <AzureSettings data={data} send={send} />

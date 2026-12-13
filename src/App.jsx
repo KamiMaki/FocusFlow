@@ -21,7 +21,7 @@ import { Reports, Planner } from "./Assistant.jsx";
 import { Queue, Metadata } from "./Queue.jsx";
 import { History, Artifacts, minutes } from "./History.jsx";
 import { ProjectManager, Settings, Backup } from "./Settings.jsx";
-import { Lake } from "./Lake.jsx";
+import { Scenery } from "./Scenery.jsx";
 import { Search } from "./Search.jsx";
 import { Library } from "./Library.jsx";
 import { Cycle, CycleStats } from "./Cycle.jsx";
@@ -33,6 +33,7 @@ import { Board, WorkItemButton } from "./Board.jsx";
 import "./dashboard.css";
 import "./workspace.css";
 import "./paper.css";
+import "./scenery.css";
 
 const isComposing = (e) =>
   e.nativeEvent?.isComposing || e.isComposing || e.keyCode === 229;
@@ -264,7 +265,7 @@ export default function App() {
   const [captureDraft, setCaptureDraft] = useState("");
   const [tab, setTab] = useState("tasks");
   const [quick, setQuick] = useState("");
-  const [step, setStep] = useState("");
+
   const [idleDismissed, setIdleDismissed] = useState(false);
   const idleSince = useRef(Date.now());
   const [breakDismissed, setBreakDismissed] = useState(false);
@@ -366,7 +367,7 @@ export default function App() {
     setIdleDismissed(false);
     setBreakDismissed(false);
   }, [data?.timer.running, data?.currentId, data?.timer.phase]);
-  useEffect(() => setStep(""), [data?.currentId]);
+
   const notify = (title, body) => {
     if (
       !dataRef.current?.settings.desktopNotifications ||
@@ -449,6 +450,9 @@ export default function App() {
   const retrospect = ["history", "reports", "cycle"].includes(view);
   const reading = studio && data.tasks.find((t) => t.id === studio.id);
   const current = data.tasks.find((t) => t.id === data.currentId && !t.done);
+  const step = current?.stepDraft || "";
+  const setStep = (value) =>
+    send({ type: "updateTask", id: current.id, patch: { stepDraft: value } });
   const nextStep = current?.steps.find((s) => !s.done);
   const toggleStep = (step) => {
     send({
@@ -523,7 +527,10 @@ export default function App() {
       : "";
 
   return (
-    <div className="app-shell">
+    <div
+      className="app-shell"
+      data-motion={data.settings.softMotion === false ? "still" : "soft"}
+    >
       <a className="skip-link" href="#main-content">
         跳到主要內容
       </a>
@@ -714,9 +721,11 @@ export default function App() {
             <section className="focus-column" aria-label="當前專注">
               <section className="panel spotlight">
                 <div
+                  data-scene={data.settings.scene || "summit"}
+                  data-running={isRunning}
                   className={`focus-card ${focusDone || breakDone ? "end-round" : ""} ${isBreak ? "break-card" : ""}`}
                 >
-                  <Lake />
+                  <Scenery scene={data.settings.scene} />
                   <div className="focus-card-top">
                     <span className="eyebrow">
                       <i />
@@ -757,7 +766,7 @@ export default function App() {
                       </div>
                     )}
                   </div>
-                  <div className="focus-title">
+                  <div className="focus-title" key={current?.id}>
                     <h2 title={current?.title}>
                       {isBreak
                         ? "走走、喝口水。"
@@ -1094,13 +1103,13 @@ export default function App() {
                           type: "updateTask",
                           id: current.id,
                           patch: {
+                            stepDraft: "",
                             steps: [
                               ...(current.steps || []),
                               { text: step.trim(), time: nowHM() },
                             ],
                           },
                         });
-                        setStep("");
                       }
                     }}
                   >

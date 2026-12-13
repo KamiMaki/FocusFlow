@@ -1,0 +1,228 @@
+:root {
+  --ff-air: #172f49;
+  --ff-haze: #557289;
+  --ff-fuji: #214160;
+  --ff-water: #345578;
+  --ff-ink: #112d43;
+  --ff-hill: #2b4f70;
+  --ff-snow: #bdcede;
+  --ff-cloud: #70879b;
+  --ff-sun: #ffefce;
+}
+:root[data-theme="light"] {
+  --ff-air: #bcd9f0;
+  --ff-haze: #f8ede0;
+  --ff-fuji: #608bb2;
+  --ff-water: #c2d9e7;
+  --ff-ink: #436f93;
+  --ff-hill: #7099b5;
+  --ff-snow: #f9fcff;
+  --ff-cloud: #e3eff6;
+  --ff-sun: #fff7d9;
+}
+.workspace .focus-card[data-scene="summit"]::after {
+  left: 85%;
+  top: 37.5%;
+  width: clamp(34px, 3.2vw, 48px);
+  background: var(--ff-sun);
+  box-shadow: 0 0 28px color-mix(in srgb, var(--ff-sun) 35%, transparent);
+}
+.workspace:not(.focus-only) .focus-card[data-scene="summit"]::before {
+  background:
+    linear-gradient(
+      95deg,
+      var(--sky) 0%,
+      color-mix(in srgb, var(--sky) 85%, transparent) 24%,
+      transparent 65%
+    ),
+    linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--sky) 35%, transparent),
+      transparent 60%
+    );
+}
+.workspace.focus-only .summit {
+  z-index: -2;
+}
+.workspace.focus-only .focus-card[data-scene="summit"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at 46% 40%,
+    var(--sky) 2%,
+    transparent 75%
+  );
+  z-index: -1;
+}
+.workspace .focus-card[data-scene="plain"] {
+  background: var(--surface);
+}
+.workspace .focus-card[data-scene="plain"]::after,
+.workspace .focus-card[data-scene="plain"]::before {
+  display: none;
+}
+.workspace .focus-card[data-scene="plain"] .segmented {
+  background: var(--inset);
+}
+.scene-picker {
+  display: grid;
+  gap: 13px;
+  margin: 3px 0 18px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 18px;
+}
+.scene-picker > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.scene-picker label {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  gap: 7px;
+  font-size: 14px;
+  cursor: pointer;
+  margin: 0;
+}
+.scene-picker label input {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+.scene-picker button {
+  flex: 1;
+  display: grid;
+  gap: 6px;
+  padding: 5px 5px 7px;
+  font-size: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--secondary);
+}
+.scene-picker button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--hover);
+  color: var(--accent);
+}
+.scene-sample {
+  display: block;
+  position: relative;
+  height: 54px;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--inset);
+}
+.scene-sample .lake {
+  width: 136%;
+  left: -36%;
+}
+.scene-sample:not([data-scene="plain"])::after {
+  content: "";
+  position: absolute;
+  top: 29%;
+  left: 76%;
+  height: 9px;
+  width: 9px;
+  border-radius: 50%;
+  background: var(--orb);
+}
+.scene-sample[data-scene="lake"] {
+  background: linear-gradient(
+    var(--sky),
+    var(--mist) 72%,
+    var(--water) 73%,
+    var(--shore)
+  );
+}
+.mini-ridge,
+.mini-ridge::before {
+  position: absolute;
+  inset: 0;
+  background: var(--ridge);
+  opacity: 0.66;
+  clip-path: polygon(
+    0 25%,
+    20% 44%,
+    43% 56%,
+    62% 69%,
+    81% 53%,
+    95% 39%,
+    100% 35%,
+    100% 72%,
+    0 72%
+  );
+}
+.scene-sample[data-scene="plain"] {
+  background:
+    linear-gradient(var(--border), var(--border)) center/52% 1px no-repeat,
+    var(--inset);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell[data-motion="soft"] .focus-card .summit {
+    animation: scene-in 0.55s ease-out;
+  }
+  .app-shell[data-motion="soft"]
+    .focus-card[data-running="true"]
+    .summit-cloud {
+    animation: sky-flow 42s ease-in-out infinite alternate;
+  }
+  .app-shell[data-motion="soft"] .focus-card[data-running="true"] .summit-fog {
+    animation: mist-flow 27s ease-in-out infinite alternate;
+  }
+  .app-shell[data-motion="soft"] .focus-card[data-running="true"] .eyebrow i {
+    animation: slow-light 5.5s ease-in-out infinite alternate;
+  }
+  .app-shell[data-motion="soft"] .step-row:has(input:checked) svg {
+    animation: scene-in 0.2s ease;
+  }
+  .app-shell[data-motion="soft"] .focus-card .focus-title {
+    animation: scene-in 0.24s ease-out;
+  }
+  .app-shell[data-motion="soft"] .scene-picker button {
+    transition:
+      box-shadow 0.2s ease,
+      transform 0.2s ease;
+  }
+  .scene-picker button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 3px 12px #16354f13;
+  }
+  @keyframes sky-flow {
+    to {
+      transform: translateX(45px);
+    }
+  }
+  @keyframes mist-flow {
+    to {
+      transform: translateX(-23px);
+      opacity: 0.45;
+    }
+  }
+  @keyframes slow-light {
+    to {
+      box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 4%, transparent);
+    }
+  }
+  @keyframes scene-in {
+    from {
+      opacity: 0.45;
+      transform: translateY(3px);
+    }
+  }
+}
+.app-shell[data-motion="still"] *,
+.app-shell[data-motion="still"] *::before,
+.app-shell[data-motion="still"] *::after {
+  transition: none !important;
+  animation: none !important;
+  scroll-behavior: auto !important;
+}
+.app-shell[data-motion="still"] button:hover:enabled {
+  transform: none;
+}
