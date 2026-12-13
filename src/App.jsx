@@ -1,3 +1,6 @@
+import { Studio, Ready, ReviewWatcher } from "./Studio.jsx";
+import { Insights } from "./Insights.jsx";
+import { ProjectSessions } from "./ProjectSessions.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { loadData, createSaver } from "./api.js";
 import { fmtTime, nowHM, buildExport, buildIdeaPrompt } from "./logic.js";
@@ -29,6 +32,7 @@ import { AzureDialog } from "./Azure.jsx";
 import { Board, WorkItemButton } from "./Board.jsx";
 import "./dashboard.css";
 import "./workspace.css";
+import "./paper.css";
 
 const isComposing = (e) =>
   e.nativeEvent?.isComposing || e.isComposing || e.keyCode === 229;
@@ -237,6 +241,11 @@ export default function App() {
   const [loadError, setLoadError] = useState(false);
   const [saveStatus, setSaveStatus] = useState("saved");
   const [now, setNow] = useState(Date.now());
+  const [studio, setStudio] = useState(null);
+  const openStudio = (task, page = "plan") => {
+    setStudio({ id: task.id, page, scroll: window.scrollY });
+    window.scrollTo(0, 0);
+  };
   const [view, setView] = useState("today");
   const [libraryProject, setLibraryProject] = useState("");
   const [libraryTarget, setLibraryTarget] = useState({ id: null, revision: 0 });
@@ -244,6 +253,7 @@ export default function App() {
     if (target === "library")
       setLibraryTarget((previous) => ({ id, revision: previous.revision + 1 }));
     setLibraryProject(project);
+    setStudio(null);
     setView(target);
     window.scrollTo(0, 0);
   };
@@ -436,6 +446,7 @@ export default function App() {
         )}
       </div>
     );
+  const reading = studio && data.tasks.find((t) => t.id === studio.id);
   const current = data.tasks.find((t) => t.id === data.currentId && !t.done);
   const nextStep = current?.steps.find((s) => !s.done);
   const toggleStep = (step) => {
@@ -617,7 +628,23 @@ export default function App() {
           )}
         </div>
       )}
-      {view === "today" ? (
+      <ReviewWatcher {...{ data, send }} />
+      <Insights
+        {...{ data, send, now }}
+        visible={!reading && view === "reports"}
+      />
+      {reading ? (
+        <Studio
+          key={reading.id}
+          {...{ data, send, saveStatus }}
+          task={reading}
+          page={studio.page}
+          back={() => {
+            setStudio(null);
+            requestAnimationFrame(() => window.scrollTo(0, studio.scroll));
+          }}
+        />
+      ) : view === "today" ? (
         <>
           <div className="workspace-heading">
             <div>
@@ -895,6 +922,31 @@ export default function App() {
                   )}
                 </div>
               )}
+              {current && !focusMode && (
+                <div className="ff-tools">
+                  <button
+                    className="text-button"
+                    onClick={() => openStudio(current)}
+                  >
+                    <Icon name="spark" size={16} />
+                    思考與計畫
+                  </button>
+                  <button
+                    className="text-button"
+                    onClick={() => openStudio(current, "work")}
+                  >
+                    <Icon name="arrow" size={16} />
+                    交接開發
+                  </button>
+                  <button
+                    className="text-button"
+                    onClick={() => openStudio(current, "review")}
+                  >
+                    <Icon name="code" size={16} />
+                    開啟驗收
+                  </button>
+                </div>
+              )}
               {isFocusing &&
                 data.mode === "stopwatch" &&
                 elapsed >= 50 * 60 &&
@@ -1106,10 +1158,12 @@ export default function App() {
             </section>
             {!focusMode && (
               <div className="rail">
+                <Ready {...{ data, send }} open={openStudio} />
                 <Parallel {...{ data, send, now }} />
                 <Queue
                   key={tab}
                   initialProject={libraryProject}
+                  openStudio={openStudio}
                   {...{ data, send, setModal, tab, setTab, now, quiet }}
                 />
                 <section className="panel budget">
@@ -1154,6 +1208,7 @@ export default function App() {
         </>
       ) : view === "board" ? (
         <Board
+          openStudio={openStudio}
           {...{ data, send, now, setModal }}
           onOpenProject={(project) => {
             setFocusMode(false);
@@ -1183,6 +1238,7 @@ export default function App() {
           key={modal.type}
           title={
             {
+              sessions: modal.project + " · 開發連線",
               azure: "Azure DevOps 工作項目",
               search: "搜尋工作區",
               task: "新增任務",
@@ -1204,6 +1260,9 @@ export default function App() {
           onClose={close}
           wide={["export", "prompt"].includes(modal.type)}
         >
+          {modal.type === "sessions" && (
+            <ProjectSessions {...{ data, send }} project={modal.project} />
+          )}
           {modal.type === "azure" && (
             <AzureDialog
               {...{ data, send }}

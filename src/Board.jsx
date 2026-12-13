@@ -32,7 +32,7 @@ export function WorkItemButton({ task, setModal }) {
   );
 }
 
-function Group({ items, label, current, today, setModal }) {
+function Group({ openStudio, items, label, current, today, setModal }) {
   return (
     <section className="board-group">
       <h3>
@@ -48,8 +48,8 @@ function Group({ items, label, current, today, setModal }) {
         >
           <button
             className="board-task"
-            title="編輯任務"
-            onClick={() => setModal({ type: "editTask", id: task.id })}
+            title="查看思考與計畫"
+            onClick={() => openStudio(task)}
           >
             {current === task && <Icon name="focus" size={15} />}
             {task.title}
@@ -68,6 +68,16 @@ function Group({ items, label, current, today, setModal }) {
                     task.targetDate.slice(5)}
               </time>
             )}
+            <button
+              className="text-button ff-board-review"
+              onClick={() => openStudio(task, "review")}
+            >
+              {task.review?.acceptedAt
+                ? "已驗收"
+                : task.reviewReady
+                  ? "待驗收"
+                  : "驗收"}
+            </button>
             <WorkItemButton task={task} setModal={setModal} />
           </div>
         </article>
@@ -76,7 +86,7 @@ function Group({ items, label, current, today, setModal }) {
   );
 }
 
-export function Board({ data, now, setModal, onOpenProject }) {
+export function Board({ openStudio, data, now, setModal, onOpenProject }) {
   const [search, setSearch] = useState("");
   const today = todayKey(new Date(now));
   const rows = useMemo(() => projectRows(data, now), [data, today]);
@@ -156,6 +166,15 @@ export function Board({ data, now, setModal, onOpenProject }) {
                 </h2>
                 <button
                   className="icon-button"
+                  style={{ marginLeft: "auto" }}
+                  aria-label={project + " 開發連線"}
+                  title="連接 Git 與 OpenChamber"
+                  onClick={() => setModal({ type: "sessions", project })}
+                >
+                  <Icon name="code" size={16} />
+                </button>
+                <button
+                  className="icon-button"
                   aria-label={project + " 新增任務"}
                   title="新增任務"
                   onClick={() => setModal({ type: "task", project })}
@@ -181,12 +200,12 @@ export function Board({ data, now, setModal, onOpenProject }) {
                   <Group
                     label="進行中"
                     items={active}
-                    {...{ current, today, setModal }}
+                    {...{ current, today, setModal, openStudio }}
                   />
                   <Group
                     label="計畫要做"
                     items={planned}
-                    {...{ current, today, setModal }}
+                    {...{ current, today, setModal, openStudio }}
                   />
                 </>
               )}

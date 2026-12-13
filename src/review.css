@@ -1,0 +1,341 @@
+.ff-studio {
+  --positive: #237869;
+  --negative: #ac4b3d;
+  line-height: 1.65;
+  padding: 24px 0;
+  overflow-wrap: anywhere;
+}
+[data-theme="dark"] .ff-studio {
+  --positive: #89d6c3;
+  --negative: #ffb9aa;
+}
+.ff-studio small,
+.ff-ready small {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ff-back svg {
+  transform: rotate(180deg);
+}
+.ff-line,
+.ff-actions,
+.ff-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ff-line {
+  justify-content: space-between;
+}
+.ff-heading {
+  margin: 22px 0 28px;
+}
+.ff-heading h1 {
+  margin: 2px 0;
+  font-size: 27px;
+  letter-spacing: 0.01em;
+}
+.ff-heading nav {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  gap: 10px;
+}
+.ff-heading nav button,
+.ff-unit-link {
+  border: 0;
+  color: var(--muted);
+  background: none;
+  padding: 13px;
+  border-radius: 0;
+  gap: 9px;
+  font-size: 15px;
+}
+.ff-heading nav button[aria-pressed="true"] {
+  box-shadow: 0 2px var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.ff-heading nav button:hover,
+.ff-unit-link:hover {
+  background: var(--hover);
+}
+.ff-review,
+.ff-work {
+  display: grid;
+  grid-template-columns: minmax(245px, 0.76fr) minmax(0, 2fr);
+  gap: clamp(18px, 3.1vw, 48px);
+  align-items: start;
+}
+.ff-work {
+  grid-template-columns: 1.25fr 1fr;
+}
+.ff-review aside {
+  position: sticky;
+  top: 20px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.ff-review-lead {
+  border-bottom: 1px solid var(--border);
+  padding: 0 0 22px;
+  margin-bottom: 24px;
+}
+.ff-studio h2,
+.ff-ready h2 {
+  font-size: 19px;
+  margin: 12px 0;
+  line-height: 1.55;
+}
+.ff-studio h3 {
+  font-size: 16px;
+  margin: 0;
+}
+.ff-studio p,
+.ff-ready p {
+  margin: 7px 0;
+  color: var(--secondary);
+}
+.ff-review-lead p {
+  margin: 8px 0 17px;
+}
+.ff-review progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin: 12px 0 17px;
+  accent-color: var(--accent);
+}
+.ff-unit-link {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  align-items: flex-start;
+  border-radius: 12px;
+  margin-bottom: 5px;
+  justify-content: flex-start;
+  padding: 13px 14px;
+  gap: 13px;
+  line-height: 1.65;
+}
+.ff-unit-link > span {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.ff-unit-link small {
+  display: block;
+  margin-top: 3px;
+}
+.ff-unit-link[aria-current="step"] {
+  background: var(--selected);
+  color: var(--text);
+}
+.ff-reading {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.ff-unit,
+.ff-verdict,
+.ff-transfer,
+.ff-plan {
+  min-width: 0;
+  padding: clamp(18px, 2vw, 32px);
+}
+.ff-plan {
+  max-width: 900px;
+  margin: auto;
+  padding: 0;
+}
+.ff-transfer textarea {
+  margin: 14px 0;
+  line-height: 1.8;
+}
+.ff-studio .primary,
+.ff-studio .secondary {
+  font-size: 14px;
+  padding: 9px 16px;
+  min-height: 39px;
+}
+.ff-studio button:disabled {
+  cursor: not-allowed;
+  opacity: 0.54;
+}
+.ff-unit h2 {
+  font-size: 22px;
+}
+.ff-unit dl {
+  display: grid;
+  grid-template-columns: 78px 1fr;
+  gap: 12px 18px;
+  margin: 20px 0 26px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 24px;
+}
+.ff-unit dt {
+  color: var(--muted);
+  font-size: 14px;
+  padding-top: 2px;
+}
+.ff-unit dd {
+  margin: 0;
+  line-height: 1.75;
+}
+.ff-file {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-top: 14px;
+  overflow: hidden;
+}
+.ff-file summary,
+.ff-verdict summary {
+  cursor: pointer;
+  padding: 13px 0;
+  font-size: 14px;
+  color: var(--secondary);
+}
+.ff-file summary {
+  background: var(--inset);
+  padding: 13px 16px;
+}
+.ff-file summary b {
+  font-weight: 500;
+  font-size: 12px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  margin: 0 9px 0 4px;
+  background: var(--selected);
+  color: var(--accent);
+}
+.ff-file summary small {
+  float: right;
+}
+.ff-file em,
+.ff-verdict [data-result="passed"] {
+  color: var(--positive);
+  font-style: normal;
+}
+.ff-file strong,
+.ff-verdict [data-result="failed"],
+.ff-studio [role="alert"] {
+  color: var(--negative);
+}
+.ff-patch {
+  margin: 0;
+  overflow: auto;
+  max-height: 48vh;
+  font:
+    14px/1.85 Consolas,
+    monospace;
+  background: var(--surface);
+  tab-size: 2;
+}
+.ff-patch span {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  padding-inline: 14px;
+}
+.ff-patch [data-kind="hunk"] {
+  color: var(--muted);
+  background: var(--inset);
+}
+.ff-patch [data-kind="+"] {
+  background: color-mix(in srgb, var(--positive) 11%, transparent);
+  color: var(--positive);
+}
+.ff-patch [data-kind="-"] {
+  background: color-mix(in srgb, var(--negative) 10%, transparent);
+  color: var(--negative);
+}
+.ff-verdict .ff-line:last-child,
+.ff-release {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  margin-top: 18px;
+}
+.ff-verdict b {
+  font-size: 14px;
+  margin-right: 8px;
+}
+.ff-verdict details summary {
+  color: var(--accent);
+}
+.ff-verdict textarea {
+  display: block;
+  margin: 0 0 10px;
+}
+.ff-original article {
+  background: var(--inset);
+  padding: 20px;
+  border-radius: 12px;
+  max-height: 400px;
+  overflow: auto;
+}
+.ff-release code {
+  display: block;
+  margin: 12px 0;
+}
+.ff-transfer > small,
+.ff-transfer code {
+  display: block;
+  margin: 16px 0;
+}
+.ff-ready.panel {
+  padding: 6px 20px 16px;
+}
+.ff-ready .ff-line {
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.ff-ready .ff-line div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ff-ready .ff-line p {
+  margin: 0;
+  font-weight: 600;
+}
+.ff-tools {
+  margin: 0 0 4px;
+  gap: 20px;
+}
+.ff-tools button {
+  font-size: 14px;
+}
+.ff-studio a,
+.ff-release a {
+  color: var(--accent);
+}
+.board-item .ff-board-review {
+  font-size: 13px;
+  padding: 0;
+}
+.ff-project-details {
+  margin: 16px 0;
+}
+.ff-project-details summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 14px;
+}
+.ff-project-details .ff-sessions {
+  margin-top: 12px;
+}
+@media (max-width: 970px) {
+  .ff-review,
+  .ff-work {
+    grid-template-columns: 1fr;
+  }
+  .ff-review aside {
+    position: static;
+    max-height: none;
+  }
+  .ff-heading nav {
+    flex-wrap: wrap;
+  }
+}

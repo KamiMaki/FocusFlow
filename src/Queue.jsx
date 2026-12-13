@@ -50,6 +50,7 @@ export function Queue({
   setTab,
   now,
   quiet,
+  openStudio,
   initialProject = "",
 }) {
   const [query, search] = useState("");
@@ -322,6 +323,16 @@ export function Queue({
                     />
                   </span>
                 </button>
+                {!ideas && openStudio && (
+                  <button
+                    className="icon-button"
+                    title="思考與驗收"
+                    aria-label={"工作區 " + item.title}
+                    onClick={() => openStudio(item, done ? "review" : "plan")}
+                  >
+                    <Icon name="code" size={16} />
+                  </button>
+                )}
                 {!done && (
                   <button
                     className="icon-button"
