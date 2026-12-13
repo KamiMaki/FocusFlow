@@ -50,6 +50,7 @@ export function projectRows(data, now = Date.now()) {
     const started =
       timing ||
       stage ||
+      task.cycle?.deliveredAt != null ||
       worked.has(task.id ?? task) ||
       task.steps?.some((s) => s.done);
     row[started ? "active" : "planned"].push(task);

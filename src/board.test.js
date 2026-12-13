@@ -86,3 +86,13 @@ it("uses the historical project mapping without changing archived reports", () =
   expect(rows[0].done).toBe(0);
   expect(archived.project).toBe(project);
 });
+
+it("keeps delivered work active until the user closes it", () => {
+  const shipped = {
+    ...task,
+    cycle: { entries: [{ stage: "push" }], closedAt: now, deliveredAt: now },
+  };
+  expect(projectRows({ ...base, tasks: [shipped] }, now)[0].active).toEqual([
+    shipped,
+  ]);
+});

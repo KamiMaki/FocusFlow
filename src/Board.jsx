@@ -58,6 +58,7 @@ function Group({ items, label, current, today, setModal }) {
             {task.cycle?.closedAt == null && cycleLabel(task.cycle) && (
               <span>{cycleLabel(task.cycle)}</span>
             )}
+            {task.cycle?.deliveredAt != null && <span>已交付待結案</span>}
             {task.priority === "高" && <b>高優先</b>}
             {task.targetDate && (
               <time className={task.targetDate < today ? "board-late" : ""}>
