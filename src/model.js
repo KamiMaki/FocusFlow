@@ -1,5 +1,5 @@
 import { todayKey, nowHM, applyRollover } from "./logic.js";
-import { finishCycle, focusAt } from "./cycle.js";
+import { finishCycle, focusAt, moveCycle } from "./cycle.js";
 import { orderedTasks } from "./ordering.js";
 import { defaultData } from "./seed.js";
 
@@ -28,6 +28,19 @@ export const newId = () =>
   `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 export const DEFAULT_KINDS = ["工作", "個人", "溝通"];
+
+export function isWaiting(task) {
+  return (
+    !task?.done &&
+    task?.cycle?.closedAt == null &&
+    task?.cycle?.entries?.at(-1)?.stage === "waiting"
+  );
+}
+
+function nextTaskId(data, now) {
+  const queue = orderedTasks(data, now);
+  return (queue.find((task) => !isWaiting(task)) ?? queue[0])?.id ?? null;
+}
 
 function registerOptions(data, item) {
   const result = {};
@@ -104,7 +117,7 @@ export function normalizeData(raw, now = Date.now()) {
     ]),
   ].filter(Boolean);
   if (!data.tasks.some((t) => t.id === data.currentId && !t.done))
-    data.currentId = orderedTasks(data, now)[0]?.id ?? null;
+    data.currentId = nextTaskId(data, now);
   data.timer = raw.timer
     ? { ...emptyTimer(), ...raw.timer }
     : { ...emptyTimer(), elapsed: Math.max(0, Number(raw.elapsed) || 0) };
@@ -310,8 +323,38 @@ export function transition(input, action, now = Date.now()) {
   switch (action.type) {
     case "tick":
       return data;
+    case "cycleStage": {
+      const task = current();
+      if (!task || task.done || task.id !== action.id) return data;
+      const focus = focusAt(data, task.id, liveFocusSeconds(data, now));
+      const cycle = moveCycle(task.cycle, action.stage, now, focus);
+      if (cycle === task.cycle) return data;
+      if (
+        (action.stage === "waiting" || action.stage === "delivered") &&
+        data.timer.phase === "focus"
+      )
+        data = transition(data, { type: "pause", silent: true }, now);
+      return transition(
+        data,
+        { type: "updateTask", id: task.id, patch: { cycle } },
+        now,
+      );
+    }
+    case "reviewWaiting": {
+      if (!isWaiting(data.tasks.find((t) => t.id === action.id))) return data;
+      data = transition(data, { type: "select", id: action.id }, now);
+      if (data.timer.phase === "break")
+        data = transition(data, { type: "endBreak" }, now);
+      return transition(data, { type: "start" }, now);
+    }
     case "start": {
       if (!current() || current().done || data.timer.running) return data;
+      if (isWaiting(current()))
+        data = transition(
+          data,
+          { type: "cycleStage", id: data.currentId, stage: "code" },
+          now,
+        );
       const reset = data.timer.phase !== "focus";
       return {
         ...data,
@@ -415,7 +458,7 @@ export function transition(input, action, now = Date.now()) {
         ...(wasCurrent
           ? {
               timer: emptyTimer(),
-              currentId: orderedTasks({ ...data, tasks }, now)[0]?.id ?? null,
+              currentId: nextTaskId({ ...data, tasks }, now),
             }
           : {}),
       };

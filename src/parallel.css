@@ -1,0 +1,66 @@
+.parallel.panel {
+  padding: 14px 18px 5px;
+  min-width: 0;
+  background:
+    linear-gradient(
+      115deg,
+      color-mix(in srgb, var(--accent) 7%, transparent),
+      transparent 85%
+    ),
+    var(--surface);
+}
+.parallel h2 svg {
+  color: var(--accent);
+}
+.parallel-list {
+  max-height: 232px;
+  overflow: auto;
+  margin: 0 -6px;
+  padding: 0 6px;
+}
+.parallel-list article {
+  padding: 10px 0;
+}
+.parallel-list article + article {
+  border-top: 1px solid var(--line);
+}
+.parallel-task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.parallel-info {
+  min-width: 0;
+  font-size: 14px;
+}
+.parallel-info strong,
+.parallel-info span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.parallel-info div {
+  display: flex;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.parallel .text-button {
+  flex: none;
+  font-size: 14px;
+}
+.parallel-confirm {
+  text-align: right;
+  font-size: 14px;
+  color: var(--secondary);
+}
+.parallel-confirm p {
+  text-align: left;
+}
+.parallel-confirm button + button {
+  margin-left: 12px;
+}

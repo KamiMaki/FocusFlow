@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Icon } from "./Icon.jsx";
 import { liveFocusSeconds } from "./model.js";
-import { cycleLabel, cycleRows, focusAt, moveCycle, stages } from "./cycle.js";
+import { cycleLabel, cycleRows, stages } from "./cycle.js";
 import "./cycle.css";
 
 const stageKeys = Object.keys(stages);
@@ -10,7 +10,7 @@ const formatTime = new Intl.DateTimeFormat("zh-TW", {
   timeStyle: "medium",
   hour12: false,
 });
-function duration(seconds) {
+export function duration(seconds) {
   const whole = Math.floor(Math.max(0, seconds));
   if (whole < 60) return whole + " 秒";
   if (whole < 3600)
@@ -20,23 +20,12 @@ function duration(seconds) {
   );
 }
 
-export function Cycle({ data, task, send, now }) {
+export function Cycle({ task, send, now }) {
   const cycle = task.cycle;
   const entry = cycle?.entries.at(-1);
   const closed = cycle?.closedAt != null;
   function change(stage) {
-    const at = Date.now();
-    const focus = focusAt(data, task.id, liveFocusSeconds(data, at));
-    const updated = moveCycle(cycle, stage, at, focus);
-    if (updated === cycle) return;
-    if (
-      (stage === "waiting" || stage === "delivered") &&
-      data.timer.phase === "focus" &&
-      data.timer.running
-    ) {
-      send({ type: "pause", silent: true });
-    }
-    send({ type: "updateTask", id: task.id, patch: { cycle: updated } });
+    send({ type: "cycleStage", id: task.id, stage });
   }
   if (!entry) {
     return (

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   normalizeData,
+  isWaiting,
   transition,
   timerElapsed,
   liveFocusSeconds,
@@ -469,4 +470,98 @@ it("moves project metadata on rename and clears only that project's local links 
   expect(removed.boardLinks).toEqual({ 未分類: { id: 10 } });
   expect(removed.projectStatus).toEqual({});
   expect(d.boardLinks.P.id).toBe(9);
+});
+
+describe("parallel AI work", () => {
+  const wait = (d, seconds) =>
+    transition(
+      d,
+      { type: "cycleStage", id: d.currentId, stage: "waiting" },
+      baseTime + seconds * 1000,
+    );
+  it("tracks multiple waits without crediting AI time and switches only the reviewed task", () => {
+    let d = wait(start(setup()), 10);
+    expect(d.timer.running).toBe(false);
+    const [a, b] = d.tasks;
+    d = transition(d, { type: "select", id: b.id }, baseTime + 20000);
+    d = wait(start(d, baseTime + 20000), 45);
+    expect(d.tasks.filter(isWaiting)).toHaveLength(2);
+    d = transition(d, { type: "addTask", title: "前景任務" }, baseTime + 49000);
+    d = transition(d, { type: "select", id: d.tasks[2].id }, baseTime + 50000);
+    d = transition(
+      start(d, baseTime + 50000),
+      { type: "reviewWaiting", id: a.id },
+      baseTime + 120000,
+    );
+    expect(d.currentId).toBe(a.id);
+    expect(d.tasks.map((t) => t.totalSec)).toEqual([10, 25, 70]);
+    expect(d.tasks[0].cycle.entries).toMatchObject([
+      {
+        stage: "waiting",
+        focusSec: 10,
+        endFocusSec: 10,
+        until: baseTime + 120000,
+      },
+      { stage: "code", focusSec: 10 },
+    ]);
+    expect(d.tasks.filter(isWaiting).map((t) => t.id)).toEqual([b.id]);
+    expect(liveFocusSeconds(d, baseTime + 130000)).toBe(10);
+    expect(
+      transition(d, { type: "reviewWaiting", id: a.id }, baseTime + 130000),
+    ).toBe(d);
+  });
+  it("resuming the same waiting task closes its wait before the timer restarts", () => {
+    const d = start(wait(start(setup()), 8), baseTime + 90000);
+    expect(d.tasks[0].cycle.entries.at(-1)).toMatchObject({
+      stage: "code",
+      focusSec: 8,
+    });
+    const end = transition(
+      d,
+      { type: "complete", id: d.currentId },
+      baseTime + 92000,
+    );
+    expect(end.tasks[0].totalSec).toBe(10);
+  });
+  it("prefers actionable tasks before waiting tasks and ignores closed waits", () => {
+    let d = wait(setup(), 0);
+    const [a, b] = d.tasks;
+    d = transition(
+      d,
+      { type: "addTask", title: "第三", priority: "低" },
+      baseTime,
+    );
+    d = transition(d, { type: "select", id: b.id }, baseTime);
+    d = transition(d, { type: "complete", id: b.id }, baseTime);
+    expect(d.currentId).toBe(d.tasks[2].id);
+    expect(normalizeData({ ...d, currentId: null }, baseTime).currentId).toBe(
+      d.currentId,
+    );
+    d = transition(d, { type: "complete", id: d.currentId }, baseTime);
+    expect(d.currentId).toBe(a.id);
+    d = transition(d, { type: "complete", id: a.id }, baseTime);
+    expect(d.tasks.filter(isWaiting)).toHaveLength(0);
+    d = transition(d, { type: "reopen", id: a.id }, baseTime);
+    expect(d.tasks.filter(isWaiting)).toHaveLength(0);
+  });
+});
+
+it("can review the waiting current task while on a break", () => {
+  let d = setup();
+  d = transition(
+    d,
+    { type: "cycleStage", id: d.currentId, stage: "waiting" },
+    baseTime,
+  );
+  d = transition(d, { type: "break" }, baseTime + 1000);
+  d = transition(
+    d,
+    { type: "reviewWaiting", id: d.currentId },
+    baseTime + 25000,
+  );
+  expect(d.timer).toMatchObject({ phase: "focus", running: true });
+  expect(d.tasks[0].cycle.entries.at(-1)).toMatchObject({
+    stage: "code",
+    focusSec: 0,
+  });
 });
