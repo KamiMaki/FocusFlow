@@ -446,6 +446,7 @@ export default function App() {
         )}
       </div>
     );
+  const retrospect = ["history", "reports", "cycle"].includes(view);
   const reading = studio && data.tasks.find((t) => t.id === studio.id);
   const current = data.tasks.find((t) => t.id === data.currentId && !t.done);
   const nextStep = current?.steps.find((s) => !s.done);
@@ -536,14 +537,16 @@ export default function App() {
             ["today", "今日專注", "focus"],
             ["board", "專案看板", "board"],
             ["library", "文件庫", "note"],
-            ["cycle", "開發統計", "code"],
-            ["history", "歷史回顧", "history"],
-            ["reports", "工作報表", "reports"],
+            ["history", "回顧", "history"],
           ].map(([id, name, icon]) => (
             <button
               key={id}
-              className={view === id ? "selected" : ""}
-              aria-current={view === id ? "page" : undefined}
+              className={
+                (retrospect ? "history" : view) === id ? "selected" : ""
+              }
+              aria-current={
+                (retrospect ? "history" : view) === id ? "page" : undefined
+              }
               onClick={() => navigate(id)}
             >
               <Icon name={icon} size={17} />
@@ -627,6 +630,24 @@ export default function App() {
             </button>
           )}
         </div>
+      )}
+      {retrospect && !reading && (
+        <nav className="ff-reflect" aria-label="回顧分類">
+          {[
+            ["history", "歷史回顧", "history"],
+            ["cycle", "開發統計", "code"],
+            ["reports", "工作報表", "reports"],
+          ].map(([id, title, icon]) => (
+            <button
+              key={id}
+              onClick={() => navigate(id)}
+              aria-pressed={view === id}
+            >
+              <Icon name={icon} size={17} />
+              {title}
+            </button>
+          ))}
+        </nav>
       )}
       <ReviewWatcher {...{ data, send }} />
       <Insights

@@ -50,6 +50,7 @@ try {
   await click("開始專注");
   await click("暫停一下");
   await click("會議");
+  await click("回顧");
   await click("工作報表");
   await page.getByText("週報", { exact: true }).first().waitFor();
   await click("今日專注");
@@ -107,6 +108,7 @@ try {
     .getByRole("dialog")
     .getByRole("button", { name: "完成任務" })
     .click();
+  await click("回顧");
   await click("工作報表");
   await click("週報");
   assert.match(

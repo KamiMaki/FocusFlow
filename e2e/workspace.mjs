@@ -81,6 +81,7 @@ try {
     "已 Push，記錄交付",
   ])
     await click(action);
+  await click("回顧");
   await click("開發統計");
   await page.getByLabel("開發統計專案").selectOption({ label: "商店" });
   await page.locator(".cycle-log summary").click();
@@ -151,6 +152,7 @@ try {
       "歷史回顧",
       "工作報表",
     ]) {
+      if (view === "開發統計") await click("回顧");
       await click(view);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - innerWidth,
