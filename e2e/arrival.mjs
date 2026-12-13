@@ -30,6 +30,11 @@ try {
       title: "正在計時",
       cycle: undefined,
     };
+    task.reviewReady = {
+      head: "old",
+      repo: "C:/shop",
+      at: Date.now() - 900000,
+    };
     let state = {
       ...defaultData(),
       tasks: [active, task],
@@ -48,7 +53,12 @@ try {
     const gate = new Promise((resolve) => {
       release = resolve;
     });
+    let unblock;
+    const initial = new Promise((resolve) => {
+      unblock = resolve;
+    });
     await page.route("**/api/review/inspect", async (route) => {
+      if (status === 404) await initial;
       if (status === 200) await gate;
       return route.fulfill({
         status,
@@ -66,6 +76,12 @@ try {
     page.on("pageerror", console.log);
     await page.goto(server.resolvedUrls.local[0], { timeout: 20000 });
     if (quiet) await page.getByRole("button", { name: "開始專注" }).click();
+    await page.getByText("正在檢查報告…").waitFor({ timeout: 4500 });
+    assert.equal(await page.getByText("查看成果").count(), 0);
+    assert.ok(
+      await page.getByRole("button", { name: "重新檢查驗收報告" }).isDisabled(),
+    );
+    unblock();
     await page.getByText("尚未收到新報告").waitFor();
     const refresh = page.getByRole("button", { name: "重新檢查驗收報告" });
     status = 422;

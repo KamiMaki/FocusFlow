@@ -3,6 +3,7 @@ import { Review, Handoff, refreshCi } from "./Review.jsx";
 import { ProjectSessions } from "./ProjectSessions.jsx";
 import { Thinking } from "./Thinking.jsx";
 import { Icon } from "./Icon.jsx";
+import { isWaiting } from "./model.js";
 import { repoFor, hasReview } from "./reviewFlow.js";
 import { checkArrival, waitLabel, waitingReports } from "./arrival.js";
 import "./arrival.css";
@@ -133,14 +134,14 @@ export function ReviewWatcher({ data, send, quiet = false, children }) {
       timer,
       ciTimer;
     const getData = () => latest.current.data;
-    async function cycle(manual = false) {
+    async function cycle() {
       if (busy || !active) return;
       clearTimeout(timer);
       busy = true;
       const targets = waitingReports(getData());
       const next = new Map();
       const arrivals = [];
-      if (targets.length && manual) setChecking(true);
+      if (targets.length) setChecking(true);
       try {
         for (const target of targets) {
           const result = await checkArrival(target, getData);
@@ -179,7 +180,7 @@ export function ReviewWatcher({ data, send, quiet = false, children }) {
     }
     timer = setTimeout(cycle, 1000);
     ciTimer = setTimeout(refreshBuilds, 1000);
-    trigger.current = () => cycle(true);
+    trigger.current = cycle;
     return () => {
       active = false;
       clearTimeout(timer);
@@ -253,7 +254,7 @@ function ArrivalStatus({ data, open }) {
         <button
           type="button"
           className="text-button"
-          aria-disabled={sync.checking}
+          disabled={sync.checking}
           onClick={sync.refresh}
           aria-label="重新檢查驗收報告"
           title="重新檢查所有已連接且等待中的報告"
@@ -280,7 +281,11 @@ function ArrivalStatus({ data, open }) {
 export function Ready({ data, open, send }) {
   const tasks = data.tasks
     .filter(
-      (t) => !t.done && hasReview(t) && repoFor(data, t) === t.reviewReady.repo,
+      (t) =>
+        !t.done &&
+        !isWaiting(t) &&
+        hasReview(t) &&
+        repoFor(data, t) === t.reviewReady.repo,
     )
     .sort((a, b) => a.reviewReady.at - b.reviewReady.at);
   const [pending, setPending] = useState(null);
