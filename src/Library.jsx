@@ -297,9 +297,15 @@ function Editor({ doc, projects, model, update, saveStatus, archive }) {
   );
 }
 
-export function Library({ data, send, saveStatus, initialProject = "" }) {
+export function Library({
+  data,
+  send,
+  saveStatus,
+  initialProject = "",
+  initialId = null,
+}) {
   const docs = data.documents || [];
-  const [id, select] = useState(null);
+  const [id, select] = useState(initialId);
   const [query, search] = useState("");
   const [project, filterProject] = useState(initialProject);
   const [kind, filterKind] = useState("");

@@ -682,26 +682,6 @@ summary > .muted {
   margin-left: auto;
   font-size: 0.8125rem;
 }
-.capture-fab {
-  position: fixed;
-  right: max(28px, calc((100vw - 1530px) / 2));
-  bottom: 24px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border-radius: 30px;
-  border: 1px solid var(--border);
-  background: var(--surface-raised);
-  color: var(--accent);
-  box-shadow: 0 4px 15px #0001;
-  padding: 12px 18px;
-  font-size: 0.875rem;
-  min-height: 46px;
-  z-index: 5;
-}
-.capture-fab:hover {
-  background: var(--selected);
-}
 .focus-only {
   grid-template-columns: minmax(0, 700px);
   justify-content: center;
@@ -1133,10 +1113,6 @@ summary > .muted {
   }
   .save-status {
     margin-left: 0;
-  }
-  .capture-fab {
-    right: 16px;
-    bottom: 18px;
   }
   .history-layout {
     display: flex;

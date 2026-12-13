@@ -406,16 +406,6 @@
 .budget .help {
   font-size: 13px;
 }
-.capture-fab {
-  background: var(--accent);
-  color: var(--accent-ink);
-  box-shadow: 0 6px 25px #0b2f6122;
-  border: none;
-}
-.capture-fab:hover {
-  background: var(--accent);
-  filter: brightness(1.1);
-}
 @media (max-width: 1000px) {
   .app-header {
     gap: 25px;
@@ -906,5 +896,69 @@
   }
   .action-time {
     display: none;
+  }
+}
+
+.workspace-search,
+.search-results button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  border: 0;
+  background: none;
+  padding: 7px;
+  border-radius: 9px;
+}
+.workspace-search kbd {
+  font-size: 12px;
+}
+.workspace-search:hover,
+.search-results button:hover {
+  background: var(--hover);
+}
+.search-results {
+  max-height: 45vh;
+  overflow: auto;
+  margin-top: 12px;
+}
+.search-results button {
+  width: 100%;
+  text-align: left;
+  padding: 12px;
+  font-size: 14px;
+}
+.search-results .highlight {
+  background: var(--selected);
+  color: var(--accent);
+}
+.search-results strong {
+  color: var(--text);
+  flex: 1;
+  font-size: 15px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.search-results small {
+  max-width: 25%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+@media (max-width: 1300px) {
+  .workspace-search kbd {
+    display: none;
+  }
+  .header-end {
+    gap: 3px;
+  }
+}
+@media (min-width: 1181px) and (max-width: 1300px) {
+  .app-header {
+    gap: 25px;
+  }
+  .main-nav {
+    gap: 14px;
   }
 }

@@ -143,6 +143,25 @@ try {
         await page.screenshot({ path: ".omc/" + view + width + ".png" });
     }
   }
+  await click("週報");
+  await click("存入文件庫");
+  await click("文件庫");
+  assert.match(await page.getByLabel("文件內容").inputValue(), /審查程式碼/);
+  await page.keyboard.press("Control+k");
+  await page.getByPlaceholder("搜尋任務、想法或文件").fill("付款測試");
+  await page.keyboard.press("Enter");
+  assert.equal(
+    await page.getByLabel("文件內容").inputValue(),
+    "付款失敗後可重試",
+  );
+  await page.keyboard.press("Control+k");
+  await page.getByPlaceholder("搜尋任務、想法或文件").fill("發版說明");
+  await page.keyboard.press("Enter");
+  await click("確認切換");
+  await page
+    .locator(".focus-title h2")
+    .filter({ hasText: "整理本週發版說明" })
+    .waitFor();
   assert.deepEqual(errors, []);
   console.log("Engineering workspace flow passed");
 } finally {

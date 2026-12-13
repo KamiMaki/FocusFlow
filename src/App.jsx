@@ -19,6 +19,7 @@ import { Queue, Metadata } from "./Queue.jsx";
 import { History, Artifacts, minutes } from "./History.jsx";
 import { ProjectManager, Settings, Backup } from "./Settings.jsx";
 import { Lake } from "./Lake.jsx";
+import { Search } from "./Search.jsx";
 import { Library } from "./Library.jsx";
 import { Cycle, CycleStats } from "./Cycle.jsx";
 
@@ -227,7 +228,10 @@ export default function App() {
   const [now, setNow] = useState(Date.now());
   const [view, setView] = useState("today");
   const [libraryProject, setLibraryProject] = useState("");
-  const navigate = (target, project = "") => {
+  const [libraryTarget, setLibraryTarget] = useState({ id: null, revision: 0 });
+  const navigate = (target, project = "", id = null) => {
+    if (target === "library")
+      setLibraryTarget((previous) => ({ id, revision: previous.revision + 1 }));
     setLibraryProject(project);
     setView(target);
     window.scrollTo(0, 0);
@@ -300,7 +304,7 @@ export default function App() {
     const shortcut = (e) => {
       if (
         (e.ctrlKey || e.metaKey) &&
-        e.shiftKey &&
+        !e.altKey &&
         e.code === "KeyK" &&
         !e.repeat &&
         !e.isComposing &&
@@ -308,7 +312,7 @@ export default function App() {
         !document.querySelector("dialog[open]")
       ) {
         e.preventDefault();
-        setModal({ type: "capture" });
+        setModal({ type: e.shiftKey ? "capture" : "search" });
       }
     };
     const retry = () => saver.current.retry();
@@ -523,7 +527,16 @@ export default function App() {
           ))}
         </nav>
         <div className="header-end">
-          {" "}
+          <button
+            className="workspace-search"
+            title="搜尋工作區 (Ctrl + K)"
+            aria-label="搜尋工作區"
+            aria-keyshortcuts="Control+K Meta+K"
+            onClick={() => setModal({ type: "search" })}
+          >
+            <Icon name="search" size={18} />
+            <kbd>Ctrl K</kbd>
+          </button>{" "}
           <button
             className="header-capture secondary"
             title="快速記下 (Ctrl + Shift + K)"
@@ -1122,7 +1135,8 @@ export default function App() {
         </>
       ) : view === "library" ? (
         <Library
-          key={libraryProject}
+          key={libraryTarget.revision}
+          initialId={libraryTarget.id}
           initialProject={libraryProject}
           {...{ data, send, now, saveStatus }}
         />
@@ -1140,6 +1154,7 @@ export default function App() {
         <Modal
           title={
             {
+              search: "搜尋工作區",
               task: "新增任務",
               editTask: "編輯任務",
               capture: "快速記下",
@@ -1159,6 +1174,9 @@ export default function App() {
           onClose={close}
           wide={["export", "prompt"].includes(modal.type)}
         >
+          {modal.type === "search" && (
+            <Search {...{ data, navigate, send, setModal }} onClose={close} />
+          )}
           {(modal.type === "task" || modal.type === "editTask") && (
             <TaskForm
               projects={data.projects}
