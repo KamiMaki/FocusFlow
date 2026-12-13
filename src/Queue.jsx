@@ -42,9 +42,18 @@ export function Metadata({ item, today }) {
   );
 }
 
-export function Queue({ data, send, setModal, tab, setTab, now, quiet }) {
+export function Queue({
+  data,
+  send,
+  setModal,
+  tab,
+  setTab,
+  now,
+  quiet,
+  initialProject = "",
+}) {
   const [query, search] = useState("");
-  const [project, setProject] = useState("");
+  const [project, setProject] = useState(initialProject);
   const [inboxSort, setInboxSort] = useState("manual");
   const [pending, setPending] = useState(null);
   const [done, setDone] = useState(false);

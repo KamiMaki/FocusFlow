@@ -1,6 +1,12 @@
 import React from "react";
 export function Icon({ name, size = 20 }) {
   const paths = {
+    board: (
+      <>
+        <rect x="3" y="4" width="18" height="16" rx="3" />
+        <path d="M8 9v6m4-6v3m4-3v8" />
+      </>
+    ),
     code: <path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16" />,
     search: (
       <>

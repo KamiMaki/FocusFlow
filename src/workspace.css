@@ -1,0 +1,122 @@
+body {
+  background:
+    radial-gradient(
+      ellipse at 78% 0%,
+      color-mix(in srgb, var(--selected) 66%, transparent),
+      transparent 55%
+    ),
+    var(--bg);
+  background-attachment: fixed;
+}
+.app-shell .app-header {
+  gap: clamp(14px, 2vw, 32px);
+}
+.app-header .main-nav {
+  align-items: center;
+  gap: clamp(2px, 0.43vw, 8px);
+}
+.app-header .main-nav button {
+  border: 0;
+  border-radius: 11px;
+  padding: 10px clamp(6px, 0.7vw, 12px);
+  gap: 7px;
+  white-space: nowrap;
+}
+.app-header .main-nav button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.app-header .main-nav button.selected {
+  background: color-mix(in srgb, var(--selected) 82%, var(--surface));
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.app-shell .panel,
+.board-card {
+  box-shadow:
+    0 5px 20px #051e4207,
+    0 1px 3px #051e4205;
+}
+.app-shell button.primary {
+  background-image: linear-gradient(155deg, #ffffff12, transparent 70%);
+  box-shadow: 0 3px 8px #1756a81a;
+}
+.connection-check {
+  display: grid;
+  gap: 5px;
+}
+.connection-check > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.connection-check small,
+.connection-check p {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 4px 0;
+}
+.connection-check p::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 8px;
+  background: #de9955;
+}
+.connection-check p[data-ready="true"]::before {
+  background: #32afa1;
+}
+@media (max-width: 1390px) {
+  .header-end .workspace-search kbd,
+  .header-end .header-capture span {
+    display: none;
+  }
+  .header-end .header-capture {
+    padding: 8px;
+  }
+  .app-header .header-end {
+    gap: 3px;
+  }
+}
+@media (max-width: 1240px) {
+  .app-header .main-nav button svg {
+    display: none;
+  }
+}
+@media (max-width: 1080px) {
+  .app-header .brand span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell > main {
+    animation: arrive 0.24s ease-out;
+  }
+  .app-shell dialog[open] {
+    animation: arrive 0.17s ease-out;
+  }
+  .app-shell button,
+  .board-card {
+    transition:
+      background-color 0.17s,
+      color 0.17s,
+      box-shadow 0.17s,
+      transform 0.17s;
+  }
+  .app-shell button.primary:hover:enabled,
+  .board-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 7px 20px #20508a1c;
+  }
+  .app-shell button:active:enabled {
+    transform: scale(0.98);
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0.55;
+      transform: translateY(5px);
+    }
+  }
+}

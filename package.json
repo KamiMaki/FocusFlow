@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:ui": "node e2e/flow.mjs && node e2e/workspace.mjs",
+    "test:ui": "node e2e/flow.mjs && node e2e/workspace.mjs && node e2e/board.mjs",
     "test:coverage": "vitest run --coverage --coverage.reporter=text --coverage.include=src/*.js --coverage.include=server/*.js"
   },
   "dependencies": {

@@ -23,7 +23,9 @@ import { Search } from "./Search.jsx";
 import { Library } from "./Library.jsx";
 import { Cycle, CycleStats } from "./Cycle.jsx";
 
+import { Board } from "./Board.jsx";
 import "./dashboard.css";
+import "./workspace.css";
 
 const isComposing = (e) =>
   e.nativeEvent?.isComposing || e.isComposing || e.keyCode === 229;
@@ -516,6 +518,7 @@ export default function App() {
         <nav className="main-nav" aria-label="主要導覽">
           {[
             ["today", "今日專注", "focus"],
+            ["board", "專案看板", "board"],
             ["library", "文件庫", "note"],
             ["cycle", "開發統計", "code"],
             ["history", "歷史回顧", "history"],
@@ -1097,6 +1100,7 @@ export default function App() {
               <div className="rail">
                 <Queue
                   key={tab}
+                  initialProject={libraryProject}
                   {...{ data, send, setModal, tab, setTab, now, quiet }}
                 />
                 <section className="panel budget">
@@ -1139,6 +1143,15 @@ export default function App() {
             </footer>
           )}
         </>
+      ) : view === "board" ? (
+        <Board
+          {...{ data, send, now, setModal }}
+          onOpenProject={(project) => {
+            setFocusMode(false);
+            setTab("tasks");
+            navigate("today", project);
+          }}
+        />
       ) : view === "library" ? (
         <Library
           key={libraryTarget.revision}

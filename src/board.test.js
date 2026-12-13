@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { projectRows, updateStatus } from "./board.js";
+import { projectRows } from "./board.js";
 
 const now = new Date(2026, 11, 13, 14).getTime();
 const project = "結帳";
@@ -24,13 +24,15 @@ it("counts one latest task per id and tracks work carried across midnight", () =
     total: 2,
     done: 1,
     overdue: 1,
-    status: "doing",
+    active: [task],
+    planned: [],
     percent: 50,
   });
   expect(rows[1]).toMatchObject({
     project: "畫面",
     total: 0,
-    status: "todo",
+    active: [],
+    planned: [],
     percent: 0,
   });
 });
@@ -44,41 +46,43 @@ it("shows the current work, distinguishes waiting and review, and ignores closed
   ];
   const rows = projectRows({ ...base, tasks, currentId: 2 }, now);
   expect(rows[0]).toMatchObject({
-    status: "review",
+    active: [tasks[1], tasks[0]],
     waiting: 1,
     review: 1,
     current: tasks[1],
     overdue: 1,
   });
-  expect(rows[1]).toMatchObject({ status: "done", review: 0, percent: 100 });
-  expect(projectRows({ ...base, tasks: [tasks[1]] }, now)[0].status).toBe(
-    "doing",
-  );
-  expect(projectRows({ ...base, currentId: 1 }, now)[0].status).toBe("todo");
-  expect(
-    projectRows(
-      { ...base, currentId: 1, timer: { phase: "focus", running: true } },
-      now,
-    )[0].status,
-  ).toBe("doing");
+  expect(rows[1]).toMatchObject({ active: [], planned: [], percent: 100 });
 });
-
-it("uses an explicit local override until reset, without mutating cards or the Azure link", () => {
+it("separates active work from ordered plans and ignores orphan snapshots", () => {
+  const planned = { ...task, id: 2, priority: "高", targetDate: "" };
+  const active = { ...task, id: 3, steps: [{ done: true }] };
   const data = {
     ...base,
-    boardLinks: { [project]: { id: 432, state: "Active" } },
+    tasks: [planned, task, active],
+    history: [{ tasks: [{ ...task, id: 4 }] }],
   };
-  const patch = updateStatus(data, project, "done");
-  const next = { ...data, ...patch };
-  expect(projectRows(next, now)[0]).toMatchObject({
-    status: "done",
-    automatic: "todo",
-    manual: true,
-    done: 0,
+  expect(projectRows(data, now)[0]).toMatchObject({
+    active: [active],
+    planned: [task, planned],
+    total: 3,
   });
-  expect(next.boardLinks[project].state).toBe("Active");
-  expect(data.projectStatus).toBeUndefined();
-  expect(updateStatus(next, project, "auto")).toEqual({ projectStatus: {} });
-  expect(updateStatus(data, project, "bogus")).toBeNull();
-  expect(updateStatus(data, "不存在", "todo")).toBeNull();
+  expect(
+    projectRows(
+      { ...data, currentId: 2, timer: { running: true, phase: "focus" } },
+      now,
+    )[0].active,
+  ).toEqual([planned, active]);
+  expect(projectRows({ ...data, currentId: 2 }, now)[0].planned).toEqual([
+    planned,
+    task,
+  ]);
+});
+
+it("uses the historical project mapping without changing archived reports", () => {
+  const archived = { ...task, id: 99, done: true, boardProject: "畫面" };
+  const rows = projectRows({ ...base, history: [{ tasks: [archived] }] }, now);
+  expect(rows[1].done).toBe(1);
+  expect(rows[0].done).toBe(0);
+  expect(archived.project).toBe(project);
 });
