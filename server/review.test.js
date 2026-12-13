@@ -1,7 +1,7 @@
 import { once } from "node:events";
 import { execFileSync } from "node:child_process";
 import { createServer } from "node:http";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, expect, it } from "vitest";
@@ -85,6 +85,7 @@ it("reads a real linear cycle and hides remote credentials", async () => {
   } = report;
   expect(await response.json()).toEqual({
     report,
+    publishedAt: (await stat(file)).mtimeMs,
     branch: "feature/test",
     head: two.sha,
     clean: true,

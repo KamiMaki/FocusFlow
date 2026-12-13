@@ -32,3 +32,5 @@ console.log(result.head === result.report.units.at(-1).sha, result.clean);
 ## 注意事項
 
 只供信任的本機儲存庫使用。Git 本身可有本機設定與過濾器。API 禁止外部 diff、textconv、網路協定與 shell 字串，沒有推送功能。報告、HTML 與單次 Git 輸出分別限 1、2、4 MiB。超限回傳 413，不截斷。缺少檔案回傳 404。檔案更新期間可能暫時格式錯誤，建議先寫入暫存後更名。HTML 內容未經信任，呼叫者須在無腳本及封鎖外連的沙箱顯示。
+
+/inspect 的 publishedAt 是讀取 cycle.json 的同一檔案控制代碼回傳的 mtimeMs。可用於辨識舊報告和估算就緒時間。複製、觸碰檔案或系統時鐘變動會影響可信度，此值不代表 AI 實際執行時間。

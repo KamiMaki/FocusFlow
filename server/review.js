@@ -137,9 +137,12 @@ async function artifact(root, taskId, name, limit) {
     }
     const file = await open(path, "r");
     try {
-      if ((await file.stat()).size > limit)
-        throw new ReviewError(413, "報告過大，請拆分後重試。");
-      return (await file.readFile("utf8")).replace(/^\uFEFF/, "");
+      const { size, mtimeMs } = await file.stat();
+      if (size > limit) throw new ReviewError(413, "報告過大，請拆分後重試。");
+      return {
+        text: (await file.readFile("utf8")).replace(/^\uFEFF/, ""),
+        publishedAt: mtimeMs,
+      };
     } finally {
       await file.close();
     }
@@ -213,7 +216,12 @@ async function stats(repo, before, unit) {
 }
 
 async function loadCycle(root, taskId) {
-  const raw = await artifact(root, taskId, "cycle.json", mb);
+  const { text: raw, publishedAt } = await artifact(
+    root,
+    taskId,
+    "cycle.json",
+    mb,
+  );
   let report;
   try {
     report = JSON.parse(raw);
@@ -244,12 +252,12 @@ async function loadCycle(root, taskId) {
         "報告與 Git 順序不符，請從起點依序列出完整的單親 commit。",
       );
   }
-  return report;
+  return { report, publishedAt };
 }
 
 export async function inspect(repo, taskId) {
   const root = await repository(repo, taskId);
-  const report = await loadCycle(root, taskId);
+  const { report, publishedAt } = await loadCycle(root, taskId);
   const filesBySha = {};
   let before = report.base;
   for (const unit of report.units) {
@@ -270,6 +278,7 @@ export async function inspect(repo, taskId) {
   ]);
   return {
     report,
+    publishedAt,
     branch: branch.trim(),
     head: head.trim(),
     remote,
@@ -323,12 +332,19 @@ export function reviewAPI() {
         return reply(200, await inspect(repo, taskId));
       if (req.url === "/html") {
         const root = await repository(repo, taskId);
-        const html = await artifact(root, taskId, "review.html", 2 * mb);
+        const { text: html } = await artifact(
+          root,
+          taskId,
+          "review.html",
+          2 * mb,
+        );
         return reply(200, { html });
       }
       if (req.url === "/diff") {
         const root = await repository(repo, taskId);
-        const { base, units } = await loadCycle(root, taskId);
+        const {
+          report: { base, units },
+        } = await loadCycle(root, taskId);
         const index = units.findIndex((unit) => unit.sha === sha);
         if (index < 0)
           return reply(400, { error: "只能讀取此輪已列出的 commit。" });
