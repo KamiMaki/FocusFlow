@@ -443,3 +443,30 @@ it("swaps the two visible tasks without moving hidden records", () => {
   expect(moved.tasks).toEqual([last, second, first]);
   expect(moved.currentId).toBe(first.id);
 });
+
+it("moves project metadata on rename and clears only that project's local links on removal", () => {
+  const d = {
+    ...setup(),
+    projects: ["P", "未分類"],
+    boardLinks: { P: { id: 9 }, 未分類: { id: 10 } },
+    projectStatus: { P: "review" },
+  };
+  const renamed = transition(
+    d,
+    { type: "renameProject", oldName: "P", name: "__proto__" },
+    baseTime,
+  );
+  expect(renamed.boardLinks).toEqual({
+    ["__proto__"]: { id: 9 },
+    未分類: { id: 10 },
+  });
+  expect(renamed.projectStatus).toEqual({ ["__proto__"]: "review" });
+  const removed = transition(
+    renamed,
+    { type: "removeProject", name: "__proto__" },
+    baseTime,
+  );
+  expect(removed.boardLinks).toEqual({ 未分類: { id: 10 } });
+  expect(removed.projectStatus).toEqual({});
+  expect(d.boardLinks.P.id).toBe(9);
+});

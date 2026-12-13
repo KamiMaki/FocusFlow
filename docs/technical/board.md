@@ -34,3 +34,5 @@ if (patch) send({type:"patch", patch})
 ## 注意事項
 
 掃描成本隨歷史任務筆數增加，React 以資料物件及本機日期快取結果。缺少 ID 的舊快照無法可靠地跨日去重。已歸檔的任務依快照所存的專案名分組，若曾改名或重新使用名稱，歷史統計需留意名稱差異。完成度依任務件數計算，不以工時或子步驟加權。Azure 狀態不是持續即時串流。
+
+專案更名與移除由 src/model.js 的 transition 同步處理 projectStatus 與 boardLinks，測試見 src/model.test.js。移除專案時清除關聯以保留「未分類」原有設定。
