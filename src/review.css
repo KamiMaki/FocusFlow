@@ -339,3 +339,144 @@
     flex-wrap: wrap;
   }
 }
+.ff-patch i,
+.ff-patch b {
+  display: inline-block;
+  user-select: none;
+  text-align: right;
+  color: var(--muted);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 400;
+  width: 4ch;
+  margin-right: 1.5ch;
+}
+.ff-patch b {
+  width: 1ch;
+  color: inherit;
+}
+.ff-patch {
+  font-size: 15px;
+  padding-block: 7px;
+}
+.ff-patch [data-kind="hunk"] {
+  font: 13px/2.4 system-ui;
+}
+button.ff-raw {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 4px 12px 8px;
+}
+.ff-heading nav button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ff-heading nav button small {
+  font-family: Georgia, serif;
+  font-size: 16px;
+  font-style: italic;
+}
+.ff-studio .ff-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 0;
+}
+.ff-studio {
+  padding-top: 16px;
+}
+.ff-line.ff-heading {
+  margin: 13px 0 22px;
+}
+.ff-review .ff-unit,
+.ff-review .ff-verdict {
+  border-radius: 15px;
+  box-shadow: var(--paper-edge);
+}
+.ff-unit .ff-line:first-child small,
+.ff-review-lead small,
+.ff-unit-link small {
+  font-family: Consolas, monospace;
+}
+.ff-unit-link[aria-current="step"] {
+  box-shadow: inset 3px 0 var(--accent);
+}
+.ff-unit-link > span {
+  font:
+    italic 17px/1.45 Georgia,
+    serif;
+}
+.ff-review .ff-line h3 {
+  font-weight: 600;
+}
+.ff-review aside progress {
+  border: 0;
+  appearance: none;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.ff-review aside progress::-webkit-progress-bar {
+  background: var(--border);
+}
+.ff-review aside progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.ff-edit {
+  border: 0;
+  color: inherit;
+  background: transparent;
+  margin-left: 6px;
+  display: inline-flex;
+  vertical-align: middle;
+  padding: 4px;
+  border-radius: 6px;
+}
+.ff-edit:hover {
+  background: var(--selected);
+}
+.ff-tools {
+  gap: 3px;
+  flex-wrap: wrap;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.ff-tools button.text-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  flex: 1 1 auto;
+  min-height: 36px;
+  white-space: nowrap;
+  color: var(--secondary);
+  font-size: 14px;
+}
+.ff-tools button:hover,
+.ff-tools button.text-button:first-child {
+  background: var(--hover);
+  color: var(--accent);
+}
+.ff-tools .cycle-start {
+  border-left: 1px solid var(--border);
+}
+.ff-raw:hover {
+  text-decoration: underline;
+}
+@media (hover: hover) {
+  .board-item:not(:hover, :focus-within) .ff-board-review[data-ready="false"] {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ff-unit,
+  .ff-plan,
+  .ff-work {
+    animation: arrive 170ms ease-out;
+  }
+  .ff-review aside progress::-webkit-progress-value {
+    transition: width 180ms ease-out;
+  }
+}

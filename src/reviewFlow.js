@@ -74,3 +74,35 @@ export function handoff(task) {
     .filter(Boolean)
     .join("\n\n");
 }
+
+export function diffRows(patch) {
+  const rows = [];
+  let before = 0,
+    after = 0,
+    content = false;
+  for (const line of patch.split("\n")) {
+    const hunk = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
+    if (hunk) {
+      before = Number(hunk[1]);
+      after = Number(hunk[2]);
+      content = true;
+      rows.push({
+        kind: "hunk",
+        text: line.slice(hunk[0].length).trim() || "第 " + after + " 行附近",
+      });
+    } else if (content && line.length) {
+      const kind = line[0];
+      if (![" ", "+", "-"].includes(kind)) {
+        rows.push({ kind: "hunk", text: line });
+        continue;
+      }
+      rows.push({
+        kind,
+        before: kind === "+" ? null : before++,
+        after: kind === "-" ? null : after++,
+        text: line.slice(1),
+      });
+    }
+  }
+  return rows.length ? rows : [{ kind: "hunk", text: patch }];
+}

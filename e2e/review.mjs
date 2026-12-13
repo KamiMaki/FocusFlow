@@ -116,6 +116,16 @@ try {
   );
   await page.goto(server.resolvedUrls.local[0], { timeout: 30000 });
   const btn = (name) => page.getByRole("button", { name, exact: true });
+  await btn("思考與計畫").click();
+  await btn("釐清問題").click();
+  await btn("問 OpenCode").click();
+  await page.getByText("測試回覆", { exact: true }).first().waitFor();
+  if (process.env.PREVIEW)
+    await page.screenshot({
+      path: ".omc/planning.png",
+      animations: "disabled",
+    });
+  await btn("回到工作區").click();
   await btn("開啟驗收").click();
   await page.getByText(units[0].what).waitFor();
   await page.getByText(/return pay/).waitFor();
@@ -124,6 +134,15 @@ try {
   await btn("這筆看過了").click();
   await page.getByText(units[1].what).waitFor();
   await page.getByText(/if \(order.retried\)/).waitFor();
+  await btn("切換藍黑").click();
+  if (process.env.PREVIEW)
+    await page.screenshot({
+      path: ".omc/review-dark.png",
+      animations: "disabled",
+    });
+  await page.getByText("閱讀 HTML 報告（純內容）").click();
+  await page.locator(".ff-original article").waitFor();
+  await page.getByText("閱讀 HTML 報告（純內容）").click();
   await btn("這筆看過了").click();
   await btn("驗收通過").click();
   await btn("準備推送").click();

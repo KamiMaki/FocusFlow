@@ -7,21 +7,35 @@ import {
   reviewProgress,
   reviewState,
   splitDiff,
+  diffRows,
 } from "./reviewFlow.js";
 import "./review.css";
 const short = (sha) => sha.slice(0, 8);
 function Patch({ patch }) {
+  const rows = React.useMemo(() => diffRows(patch), [patch]);
+  const [raw, setRaw] = useState(false);
   return (
-    <pre className="ff-patch" tabIndex={0}>
-      {patch
-        .split("\n")
-        .slice(1)
-        .map((line, i) => (
-          <span key={i} data-kind={line.startsWith("@@") ? "hunk" : line[0]}>
-            {line + "\n"}
-          </span>
-        ))}
-    </pre>
+    <>
+      <pre className="ff-patch" tabIndex={0}>
+        {raw
+          ? patch
+          : rows.map((line, i) => (
+              <span key={i} data-kind={line.kind}>
+                {line.kind !== "hunk" && (
+                  <>
+                    <i aria-hidden="true">{line.before}</i>
+                    <i aria-hidden="true">{line.after}</i>
+                    <b aria-hidden="true">{line.kind}</b>
+                  </>
+                )}
+                {line.text + "\n"}
+              </span>
+            ))}
+      </pre>
+      <button className="text-button ff-raw" onClick={() => setRaw(!raw)}>
+        {raw ? "顯示行號" : "原始差異"}
+      </button>
+    </>
   );
 }
 function Unit({ unit, index, files, pair, seen, approve }) {
@@ -53,7 +67,7 @@ function Unit({ unit, index, files, pair, seen, approve }) {
         </small>
         <button
           className={seen ? "secondary" : "primary"}
-          disabled={!patch}
+          disabled={!patch || !pair.current || pair.locked}
           onClick={approve}
         >
           <Icon name="check" size={16} />
@@ -374,7 +388,18 @@ function Report({ context, task, send, data, saveStatus, reload, setPushing }) {
   );
   const unit = report.units[index],
     seen = review.approved.includes(unit.sha);
-  const pair = { repo, taskId: task.id };
+  const reader = useRef();
+  useEffect(() => {
+    if (reader.current?.getBoundingClientRect().top < 0)
+      reader.current.scrollIntoView({ block: "start" });
+  }, [index]);
+
+  const pair = {
+    repo,
+    taskId: task.id,
+    current,
+    locked: task.done || task.delivery?.head === head,
+  };
   const save = (patch) =>
     send({
       type: "updateTask",
@@ -442,7 +467,7 @@ function Report({ context, task, send, data, saveStatus, reload, setPushing }) {
           </button>
         ))}
       </aside>
-      <div className="ff-reading">
+      <div className="ff-reading" ref={reader}>
         {!current && (
           <p role="alert">
             版本已變動。可以檢視原始提交，請重新產出目前版本的報告再驗收。
@@ -538,6 +563,7 @@ export function Review(props) {
       .then((result) => {
         if (!live) return;
         setContext({ ...result, repo });
+        if (result.head !== result.report.units.at(-1).sha) return;
         send({
           type: "reviewReady",
           id: task.id,
