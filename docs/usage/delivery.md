@@ -12,3 +12,4 @@
 - 請使用一般開發分支和單一、不含憑證的 origin 推送網址。預設拒絕 main、master、develop、release、prod、production、trunk 及其子路徑。
 - 找不到建置時，確認這個分支是否有 CI 觸發規則。若伺服器只替合併後的版本建置，該版本與推送的 SHA 可能不同。
 - CI 未設定時，參考[內網設定](../technical/delivery.md)。請勿將權杖貼入 FocusFlow 或 AI 對話。
+- 若驗收仍在儲存，請先等到顯示已儲存。推送核對期間移除專案綁定或撤回同意都會中止操作。

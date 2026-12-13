@@ -76,8 +76,37 @@ function validateApproval(body, current) {
     fail(409, "僅支援一般開發分支，請確認分支名稱與保護規則。");
 }
 
-async function push(body, { inspect, git, generate }) {
+// A client-supplied approved array cannot establish the user's saved decision.
+function requireSavedApproval(body, readWorkspace, acceptedAt) {
+  const data = readWorkspace?.();
+  const task = data?.tasks?.find((t) => t.id === body.taskId);
+  const saved = task?.review;
+  const bound = task?.repo || data?.projectRepos?.[task?.project];
+  if (
+    !saved ||
+    bound !== body.repo ||
+    saved.repo !== body.repo ||
+    saved.branch !== body.branch ||
+    saved.head !== body.head ||
+    saved.remote !== body.remote ||
+    !Number.isFinite(saved.acceptedAt) ||
+    saved.acceptedAt <= 0 ||
+    (acceptedAt !== undefined && acceptedAt !== saved.acceptedAt) ||
+    !Array.isArray(body.approved) ||
+    !Array.isArray(saved.approved) ||
+    saved.approved.length !== body.approved.length ||
+    !body.approved.every((s) => saved.approved.includes(s)) ||
+    typeof saved.reportKey !== "string" ||
+    createHash("sha256").update(saved.reportKey).digest("hex") !==
+      body.reportDigest
+  )
+    fail(409, "請確認任務綁定的專案與每筆同意紀錄，完成驗收並儲存後再推送。");
+  return saved.acceptedAt;
+}
+
+async function push(body, { inspect, git, generate, readWorkspace }) {
   const { head, branch, remote, repo, taskId } = body;
+  const acceptedAt = requireSavedApproval(body, readWorkspace);
   const current = await inspect(repo, taskId);
   validateApproval(body, current);
   const ref = "refs/heads/" + branch;
@@ -97,6 +126,7 @@ async function push(body, { inspect, git, generate }) {
   }
   if (output !== command)
     fail(409, "OpenCode 回傳的指令不符合已同意的版本或分支，已停止。");
+  requireSavedApproval(body, readWorkspace, acceptedAt);
   // Query the exact push URL. A local origin tracking ref could be stale.
   const raw = (
     await git(repo, ["remote", "get-url", "--push", "--all", "origin"])
@@ -124,6 +154,7 @@ async function push(body, { inspect, git, generate }) {
   const latest = await inspect(repo, taskId);
   validateApproval(body, latest);
   if (latest.report.base !== base) fail(409, "審查起點已改變，請重新核對。");
+  requireSavedApproval(body, readWorkspace, acceptedAt);
   try {
     await git(repo, [
       "push",
@@ -249,6 +280,7 @@ async function ciStatus(body, inspect, env) {
 }
 
 export function deliveryAPI({
+  readWorkspace,
   inspect = inspectRepository,
   git = runGit,
   generate = generateText,
@@ -300,7 +332,10 @@ export function deliveryAPI({
       if (pushing) fail(409, "推送進行中，請勿重複送出。");
       pushing = true;
       try {
-        return reply(200, await push(body, { inspect, git, generate }));
+        return reply(
+          200,
+          await push(body, { inspect, git, generate, readWorkspace }),
+        );
       } finally {
         pushing = false;
       }

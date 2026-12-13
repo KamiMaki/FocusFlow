@@ -34,13 +34,70 @@ const body = {
   approved: [first, head],
 };
 const command = "git push origin " + head + ":refs/heads/" + branch;
-it("requires renewed approval if the report changed after requesting a command", async () => {
-  inspect
-    .mockResolvedValueOnce(review)
-    .mockResolvedValueOnce({
-      ...review,
-      report: { ...review.report, why: "changed" },
+const saved = {
+  id: body.taskId,
+  project: "Orders",
+  review: {
+    head,
+    branch,
+    remote,
+    repo: body.repo,
+    reportKey: JSON.stringify(review.report),
+    acceptedAt: 123456,
+    approved: [head, first],
+  },
+};
+const workspace = { tasks: [saved], projectRepos: { Orders: body.repo } };
+const readWorkspace = vi.fn();
+it("checks the saved project binding and acceptance before trusting the client", async () => {
+  for (const change of [
+    { repo: "C:/other" },
+    { project: "Other" },
+    { id: "other" },
+    { review: null },
+    ...[
+      { acceptedAt: null },
+      { approved: [head] },
+      { reportKey: "{}" },
+      { repo: "C:/other" },
+      { head: first },
+      { branch: "other" },
+      { remote: "https://other" },
+    ].map((v) => ({ review: { ...saved.review, ...v } })),
+  ]) {
+    readWorkspace.mockReturnValueOnce({
+      ...workspace,
+      tasks: [{ ...saved, ...change }],
     });
+    expect((await post()).status).toBe(409);
+  }
+  expect(inspect).not.toHaveBeenCalled();
+  expect(generate).not.toHaveBeenCalled();
+  expect(git).not.toHaveBeenCalled();
+});
+it("stops before contacting origin when approval is revoked during generation", async () => {
+  generate.mockImplementationOnce(async () => {
+    readWorkspace.mockReturnValue({ ...workspace, tasks: [] });
+    return command;
+  });
+  expect((await post()).status).toBe(409);
+  expect(git).not.toHaveBeenCalled();
+});
+it("checks saved approval again immediately before push", async () => {
+  readWorkspace.mockReturnValue({ tasks: [{ ...saved, repo: body.repo }] });
+  git.mockImplementation(async (_repo, args) => {
+    if (args[0] === "remote") return remote;
+    readWorkspace.mockReturnValue({ ...workspace, tasks: [] });
+    return base + "\trefs/heads/" + branch;
+  });
+  expect((await post()).status).toBe(409);
+  expect(git.mock.calls.some(([, args]) => args[0] === "push")).toBe(false);
+});
+it("requires renewed approval if the report changed after requesting a command", async () => {
+  inspect.mockResolvedValueOnce(review).mockResolvedValueOnce({
+    ...review,
+    report: { ...review.report, why: "changed" },
+  });
   expect((await post()).status).toBe(409);
   expect(git.mock.calls.some(([, args]) => args[0] === "push")).toBe(false);
 });
@@ -49,6 +106,7 @@ const inspect = vi.fn(),
   generate = vi.fn();
 let server, origin;
 beforeEach(async () => {
+  readWorkspace.mockReset().mockReturnValue(workspace);
   inspect.mockReset().mockResolvedValue(review);
   generate.mockReset().mockResolvedValue(command);
   git
@@ -57,7 +115,7 @@ beforeEach(async () => {
       args[0] === "remote" ? remote : base + "\trefs/heads/" + branch,
     );
   server = createServer(
-    deliveryAPI({ inspect, git, generate, env: {} }),
+    deliveryAPI({ inspect, git, generate, env: {}, readWorkspace }),
   ).listen(0, "127.0.0.1");
   await once(server, "listening");
   origin = "http://127.0.0.1:" + server.address().port;
