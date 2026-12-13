@@ -126,3 +126,13 @@ body {
   max-width: 37%;
   overflow-wrap: anywhere;
 }
+@media (max-width: 900px) {
+  .app-header .main-nav {
+    overflow-x: auto;
+    justify-content: flex-start;
+    min-width: 0;
+  }
+  .next-step .panel-heading {
+    flex-wrap: wrap;
+  }
+}
