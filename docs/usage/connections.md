@@ -7,3 +7,7 @@
 - Azure DevOps 顯示「未測試」是預期結果。檢查連線不會連到 Azure、開卡、提交文件或呼叫模型。
 
 即使顯示已連線，在公司內網仍需選用可由本機 OpenCode 存取的模型。看到模型名稱只代表它出現在清單中。
+
+## 會話與模型清單
+
+FocusFlow 先查詢 OpenChamber。若清單無法讀取，會改用本機 OpenCode CLI。兩者的工作階段或模型設定可能不同，若看不到預期項目，請檢查 OpenChamber 的連線，再重新讀取。若 OpenChamber 正常回傳空清單，FocusFlow 會保留該結果。

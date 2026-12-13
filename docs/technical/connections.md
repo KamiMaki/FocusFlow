@@ -30,3 +30,21 @@ const { opencode, openchamber } = await checkConnections(runCLI);
 ## 注意事項
 
 僅支援固定 5678 埠的本機服務。會話只取第一頁，最多 50 筆。Azure 狀態固定為未測試。工作階段標題與目錄可能包含內部資訊，請勿寫入記錄檔。
+
+## OpenCode 2.x 與清單備援
+
+修改 `server/opencode.js`、`server/opencode.test.js` 及 `server/connections.js`。OpenCode 2.x 取消舊版 db 命令，因此透過獨立服務讀取相同格式的資料。
+
+```text
+GET /api/opencode/connections → checkConnections
+GET /api/opencode/{models,sessions} → OpenChamber → 失敗時檢查 CLI 版本
+  ├─ 2.x → api --standalone GET → 與 OpenChamber 共用欄位篩選
+  └─ 1.2 以上的 1.x → models 或固定的 db 查詢
+POST /api/opencode/generate → 檢查 CLI 版本 → run → 僅回傳文字事件
+```
+
+```js
+const { sessions } = await fetch("/api/opencode/sessions").then(r => r.json());
+```
+
+2.x 的 run 也加上 --standalone。設定 OPENCODE_DISABLE_MODELS_FETCH=1 停用模型目錄下載。模型實際推論仍取決於本機所選 provider 的連線位置，內網環境請使用核准的服務。

@@ -73,15 +73,15 @@ export async function checkConnections(run) {
   };
 }
 
-async function metadata(path) {
-  const result = await read(path);
+async function metadata(path, request) {
+  const result = await request(path);
   if (!Array.isArray(result?.data))
     throw new Error("Invalid OpenChamber metadata");
   return result.data;
 }
 
-export async function chamberSessions() {
-  const sessions = await metadata("/api/session?limit=50");
+export async function chamberSessions(request = read) {
+  const sessions = await metadata("/api/session?limit=50", request);
   return sessions
     .filter(
       (s) =>
@@ -99,8 +99,8 @@ export async function chamberSessions() {
     }));
 }
 
-export async function chamberModels() {
-  const models = await metadata("/api/model");
+export async function chamberModels(request = read) {
+  const models = await metadata("/api/model", request);
   const ids = models
     .filter(
       (m) => typeof m?.providerID === "string" && typeof m.modelID === "string",

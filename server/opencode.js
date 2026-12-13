@@ -4,6 +4,11 @@ import { mkdtemp, rmdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { promisify } from "node:util";
+import {
+  chamberSessions,
+  chamberModels,
+  checkConnections,
+} from "./connections.js";
 
 const execute = promisify(execFile);
 const modelId = /^\w[\w.-]*\/[\w.:/+@-]+$/;
@@ -17,6 +22,8 @@ function executable() {
   for (const dir of process.env.PATH.split(delimiter).filter(Boolean)) {
     const binary = join(dir, "opencode.exe");
     if (existsSync(binary)) return binary;
+    const current = join(dir, "node_modules/@opencode/cli/bin/opencode.exe");
+    if (existsSync(current)) return current;
     for (const suffix of ["-baseline", ""]) {
       const name = "opencode-windows-" + process.arch + suffix;
       const installed = join(
@@ -44,6 +51,7 @@ export async function runCLI(args, prompt = "") {
         ...process.env,
         OPENCODE_AUTO_SHARE: "false",
         OPENCODE_DISABLE_AUTOUPDATE: "1",
+        OPENCODE_DISABLE_MODELS_FETCH: "1",
         OPENCODE_DISABLE_PROJECT_CONFIG: "1",
         OPENCODE_DISABLE_CLAUDE_CODE: "1",
         OPENCODE_CONFIG_CONTENT: JSON.stringify({
@@ -54,12 +62,6 @@ export async function runCLI(args, prompt = "") {
         }),
       },
     };
-    if (prompt) {
-      // v2 changed the permissions schema. Fail closed on unsupported versions.
-      const version = await execute(binary, ["--version"], options);
-      if (!/^1\.(?:[2-9]|\d{2,})\./.test(version.stdout.trim()))
-        throw new Error("version");
-    }
     const result = execute(binary, args, {
       ...options,
       timeout: prompt ? 120000 : 20000,
@@ -103,6 +105,33 @@ function answer(output) {
 const sessionsSQL =
   "SELECT id, title, directory FROM session WHERE parent_id IS NULL AND time_archived IS NULL ORDER BY time_updated DESC LIMIT 50";
 
+async function isV2(run) {
+  const version = (await run(["--version"]))
+    .trim()
+    .replace(/^(?:opencode )?v?/i, "");
+  if (/^2\.\d+\.\d+/.test(version)) return true;
+  if (/^1\.(?:[2-9]|\d{2,})\.\d+/.test(version)) return false;
+  throw new Error("version");
+}
+
+async function listMetadata(key, run) {
+  const list = key === "models" ? chamberModels : chamberSessions;
+  try {
+    return await list();
+  } catch {
+    if (await isV2(run))
+      return list(async (path) =>
+        JSON.parse(await run(["api", "--standalone", "GET", path])),
+      );
+    if (key === "models")
+      return (await run(["models"]))
+        .split(/\r?\n/)
+        .filter((id) => modelId.test(id));
+    const rows = JSON.parse(await run(["db", sessionsSQL, "--format", "json"]));
+    return rows.map(({ id, title, directory }) => ({ id, title, directory }));
+  }
+}
+
 export function openCodeAPI(run = runCLI) {
   let busy = false;
   return async (req, res) => {
@@ -116,23 +145,11 @@ export function openCodeAPI(run = runCLI) {
     if (!sameOrigin(req))
       return reply(403, { error: "請從本機 FocusFlow 開啟。" });
     try {
-      if (req.method === "GET" && req.url === "/models") {
-        const output = await run(["models"]);
-        return reply(200, {
-          models: output.split(/\r?\n/).filter((id) => modelId.test(id)),
-        });
-      }
-      if (req.method === "GET" && req.url === "/sessions") {
-        const rows = JSON.parse(
-          await run(["db", sessionsSQL, "--format", "json"]),
-        );
-        return reply(200, {
-          sessions: rows.map(({ id, title, directory }) => ({
-            id,
-            title,
-            directory,
-          })),
-        });
+      if (req.method === "GET" && req.url === "/connections")
+        return reply(200, await checkConnections(run));
+      if (req.method === "GET" && ["/sessions", "/models"].includes(req.url)) {
+        const key = req.url.slice(1);
+        return reply(200, { [key]: await listMetadata(key, run) });
       }
       if (req.method !== "POST" || req.url !== "/generate")
         return reply(404, { error: "找不到指定操作。" });
@@ -166,6 +183,7 @@ export function openCodeAPI(run = runCLI) {
       try {
         const args = [
           "run",
+          ...((await isV2(run)) ? ["--standalone"] : []),
           "--agent",
           agent,
           "--title",
@@ -181,7 +199,7 @@ export function openCodeAPI(run = runCLI) {
     } catch (error) {
       const message =
         error.message === "version"
-          ? "此整合需要 OpenCode 1.2.x 或較新的 1.x 版本。"
+          ? "此整合支援 OpenCode 1.2 起的 1.x 版本及 2.x。"
           : "OpenCode 未能完成操作，請確認 CLI、登入狀態與模型設定。";
       return reply(502, { error: message });
     }
