@@ -11,3 +11,5 @@
 ## 會話與模型清單
 
 FocusFlow 先查詢 OpenChamber。若清單無法讀取，會改用本機 OpenCode CLI。兩者的工作階段或模型設定可能不同，若看不到預期項目，請檢查 OpenChamber 的連線，再重新讀取。若 OpenChamber 正常回傳空清單，FocusFlow 會保留該結果。
+
+核對目的地與卡片內容後才勾選建立確認。若建立後遇到逾時，請先到 Board 查詢，避免重複送出。

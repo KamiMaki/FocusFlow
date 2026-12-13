@@ -4,6 +4,7 @@ import { mkdtemp, rmdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { promisify } from "node:util";
+import { azureWorkItem } from "./azure.js";
 import {
   chamberSessions,
   chamberModels,
@@ -134,6 +135,7 @@ async function listMetadata(key, run) {
 
 export function openCodeAPI(run = runCLI) {
   let busy = false;
+  let creating = false;
   return async (req, res) => {
     function reply(status, body) {
       res.writeHead(status, {
@@ -151,7 +153,7 @@ export function openCodeAPI(run = runCLI) {
         const key = req.url.slice(1);
         return reply(200, { [key]: await listMetadata(key, run) });
       }
-      if (req.method !== "POST" || req.url !== "/generate")
+      if (req.method !== "POST" || !["/generate", "/azure"].includes(req.url))
         return reply(404, { error: "找不到指定操作。" });
       if (!/^application\/json(?:;|$)/i.test(req.headers["content-type"]))
         return reply(415, { error: "請使用 JSON 格式。" });
@@ -167,6 +169,23 @@ export function openCodeAPI(run = runCLI) {
         body = JSON.parse(raw);
       } catch {
         return reply(400, { error: "JSON 格式錯誤。" });
+      }
+      if (req.url === "/azure") {
+        const create = body?.action === "create";
+        if (create && body.confirmed !== true)
+          return reply(400, { error: "請先核對內容及目的地，再確認建立卡片。" });
+        if (create && creating)
+          return reply(409, { error: "正在建立工作項目，請稍候。" });
+        if (create) creating = true;
+        try {
+          return reply(200, { item: await azureWorkItem(body, run) });
+        } catch (error) {
+          if ([400, 502].includes(error.status))
+            return reply(error.status, { error: error.message });
+          throw error;
+        } finally {
+          if (create) creating = false;
+        }
       }
       const { model = "", prompt } = body ?? {};
       if (

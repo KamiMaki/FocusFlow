@@ -48,3 +48,7 @@ const { sessions } = await fetch("/api/opencode/sessions").then(r => r.json());
 ```
 
 2.x 的 run 也加上 --standalone。設定 OPENCODE_DISABLE_MODELS_FETCH=1 停用模型目錄下載。模型實際推論仍取決於本機所選 provider 的連線位置，內網環境請使用核准的服務。
+
+## 工作項目路由
+
+`server/opencode.js` 加入 `POST /api/opencode/azure → azureWorkItem(body, run) → { item }`，沿用本機來源、JSON 與大小限制。僅在使用者勾選確認且請求含有布林值 `confirmed: true` 時允許建立，並在該伺服器實例內限制同時建立一張卡。此限制無法排除跨實例或先後送出的重複請求。診斷與清單路由不呼叫工作項目操作。
