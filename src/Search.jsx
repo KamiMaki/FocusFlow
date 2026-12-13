@@ -3,7 +3,14 @@ import { displayTitle, findDocuments } from "./library.js";
 import { orderedTasks } from "./ordering.js";
 import { Icon } from "./Icon.jsx";
 
-export function Search({ data, navigate, send, setModal, onClose }) {
+export function Search({
+  data,
+  navigate,
+  send,
+  setModal,
+  openStudio,
+  onClose,
+}) {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const [pending, setPending] = useState(null);
@@ -42,8 +49,46 @@ export function Search({ data, navigate, send, setModal, onClose }) {
       title: displayTitle(item),
       icon: "note",
     }));
+    const history = [];
+    if (query.trim())
+      for (const item of data.tasks) {
+        const collect = (entry, view, type, body) => {
+          const text = body.toLowerCase();
+          const position = terms.reduce(
+            (pos, term) => (pos < 0 ? text.indexOf(term) : pos),
+            -1,
+          );
+          if (
+            position < 0 ||
+            !terms.every(
+              (term) =>
+                text.includes(term) ||
+                [item.title, item.project]
+                  .join(" ")
+                  .toLowerCase()
+                  .includes(term),
+            )
+          )
+            return;
+          const start = Math.max(0, position - 10);
+          history.push({
+            item,
+            type,
+            icon: "note",
+            match: { view, id: entry.id },
+            title: item.title,
+            excerpt: (start ? "…" : "") + body.slice(start, start + 78),
+            at: entry.at,
+          });
+        };
+        for (const t of item.thoughts || [])
+          collect(t, "ask", "討論", [t.question, t.answer].join(" · "));
+        for (const [i, v] of (item.planVersions || []).entries())
+          collect(v, "plan", "計畫 v" + (i + 1), v.text || "");
+      }
+    history.sort((a, b) => b.at - a.at);
     return query.trim()
-      ? [...tasks, ...documents, ...ideas]
+      ? [...tasks, ...history, ...documents, ...ideas]
       : [...tasks.slice(0, 4), ...documents.slice(0, 4), ...ideas.slice(0, 4)];
   }, [data, query]);
   useEffect(() => {
@@ -57,6 +102,11 @@ export function Search({ data, navigate, send, setModal, onClose }) {
   function open(row) {
     if (!row) return;
     const { item, type } = row;
+    if (row.match) {
+      onClose();
+      openStudio(item, "plan", row.match);
+      return;
+    }
     if (type === "想法") return setModal({ type: "schedule", id: item.id });
     if (type === "文件") {
       navigate("library", "", item.id);
@@ -111,18 +161,23 @@ export function Search({ data, navigate, send, setModal, onClose }) {
         }}
       />
       <p className="help">
-        搜尋待辦、待整理想法和未封存文件。用 ↑ ↓ 選擇，Enter 開啟。
+        也能查找歷次討論和計畫，查看時不中斷計時。用 ↑ ↓ 選擇，Enter 開啟。
       </p>
       <div className="search-results" ref={list}>
         {items.map((row, i) => (
           <button
             className={i === index ? "highlight" : ""}
-            key={row.type + row.item.id}
+            key={JSON.stringify([row.type, row.item.id, row.match?.id])}
             onClick={() => open(row)}
           >
             <Icon name={row.icon} size={17} />
             <span>{row.type}</span>
-            <strong>{row.title}</strong>
+            <strong>
+              {row.title}
+              {row.excerpt && (
+                <span className="match-excerpt">{row.excerpt}</span>
+              )}
+            </strong>
             <small>{row.item.project || "未分類"}</small>
           </button>
         ))}

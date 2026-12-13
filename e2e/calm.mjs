@@ -83,6 +83,15 @@ try {
       answer: "使用冪等鍵防止重複扣款",
     },
   ];
+  state.tasks[0].thoughts.push({
+    id: "t2",
+    question: "再想一下",
+    answer: "已確認",
+    at: Date.now(),
+  });
+  state.tasks[1].planVersions = [
+    { id: "v1", at: Date.now(), text: "覆核例外名單" },
+  ];
   await page.goto(server.resolvedUrls.local[0], { timeout: 20000 });
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
@@ -136,8 +145,23 @@ try {
   await draft.press("Enter");
   assert.equal(await draft.inputValue(), "");
   await page.getByText("接續未完成的步驟", { exact: true }).first().waitFor();
+  await page.keyboard.press("Control+k");
+  await page.getByLabel("工作區搜尋").fill("冪等鍵");
+  await page.keyboard.press("Enter");
+  await page.getByText("使用冪等鍵防止重複扣款", { exact: true }).waitFor();
+  await click("回到工作區");
+  await click("開始專注");
+  await page.keyboard.press("Control+k");
+  await page.getByLabel("工作區搜尋").fill("會員中心 例外名單");
+  await page.keyboard.press("Enter");
+  await page.getByText("覆核例外名單", { exact: true }).waitFor();
+  await click("回到工作區");
+  await page
+    .locator(".focus-card[data-running=true]")
+    .getByText("整理訂單 API 測試案例")
+    .waitFor();
   assert.deepEqual(errors, []);
-  console.log("Scenes, draft recovery passed");
+  console.log("Scenes, draft recovery and discussion search passed");
 } finally {
   await browser.close();
   await server.close();

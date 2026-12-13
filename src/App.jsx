@@ -243,8 +243,13 @@ export default function App() {
   const [saveStatus, setSaveStatus] = useState("saved");
   const [now, setNow] = useState(Date.now());
   const [studio, setStudio] = useState(null);
-  const openStudio = (task, page = "plan") => {
-    setStudio({ id: task.id, page, scroll: window.scrollY });
+  const openStudio = (task, page = "plan", match) => {
+    setStudio({
+      id: task.id,
+      page,
+      match,
+      scroll: studio?.scroll ?? window.scrollY,
+    });
     window.scrollTo(0, 0);
   };
   const [view, setView] = useState("today");
@@ -666,7 +671,8 @@ export default function App() {
         />
         {reading ? (
           <Studio
-            key={reading.id}
+            key={JSON.stringify([reading.id, studio.match])}
+            match={studio.match}
             {...{ data, send, saveStatus }}
             task={reading}
             page={studio.page}
@@ -1326,7 +1332,10 @@ export default function App() {
               />
             )}
             {modal.type === "search" && (
-              <Search {...{ data, navigate, send, setModal }} onClose={close} />
+              <Search
+                {...{ data, navigate, send, setModal, openStudio }}
+                onClose={close}
+              />
             )}
             {(modal.type === "task" || modal.type === "editTask") && (
               <TaskForm

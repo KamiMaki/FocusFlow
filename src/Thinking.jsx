@@ -15,11 +15,23 @@ export function Thinking(props) {
   return <Workspace key={props.task.id} {...props} />;
 }
 
-function Workspace({ task, data, send, now = Date.now() }) {
+function Workspace({ match, task, data, send, now = Date.now() }) {
   const memory = useMemo(() => experience(data, task), [data, task]);
   const [share, choose] = useState(false);
   const [excerpt, setExcerpt] = useState(null);
-  const [view, setView] = useState("ask");
+  const [view, setView] = useState(match?.view || "ask");
+  const found = useRef(null);
+  React.useLayoutEffect(() => {
+    if (!found.current) return;
+    const target = found.current;
+    const details =
+      target.closest("details") || target.querySelector("details");
+    if (details) details.open = true;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "center" });
+  }, [match]);
+  const anchor = (view, id) =>
+    match?.view === view && match.id === id ? { ref: found, tabIndex: -1 } : {};
   const [preview, setPreview] = useState("");
   const textarea = useRef(null);
   const model = data.settings.model?.trim();
@@ -72,7 +84,7 @@ function Workspace({ task, data, send, now = Date.now() }) {
   }
   function turn(t) {
     return (
-      <article key={t.id} className="ff-thread">
+      <article {...anchor("ask", t.id)} key={t.id} className="ff-thread">
         <small>你 · {new Date(t.at).toLocaleString("zh-TW")}</small>
         <p>{t.question}</p>
         <small className="ff-author">OpenCode　·　{t.model}</small>
@@ -310,7 +322,7 @@ function Workspace({ task, data, send, now = Date.now() }) {
             <small>確認後保留原有步驟。有填估時才會調整任務預算。</small>
           )}
           {[...versions].reverse().map((v, i) => (
-            <article key={v.id}>
+            <article {...anchor("plan", v.id)} key={v.id}>
               <div className="think-row">
                 <strong>第 {versions.length - i} 版</strong>
                 <small>

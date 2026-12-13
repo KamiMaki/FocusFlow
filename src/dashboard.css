@@ -962,3 +962,17 @@
     gap: 14px;
   }
 }
+
+.search-results .match-excerpt {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+.thinking article[tabindex]:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}

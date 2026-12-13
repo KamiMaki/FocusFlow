@@ -7,7 +7,7 @@ import { repoFor, hasReview } from "./reviewFlow.js";
 import { checkArrival, waitLabel, waitingReports } from "./arrival.js";
 import "./arrival.css";
 
-export function Studio({ task, page, back, data, send, saveStatus }) {
+export function Studio({ task, page, match, back, data, send, saveStatus }) {
   const [tab, setTab] = useState(page);
   const [pushing, setPushing] = useState(false);
   const repo = repoFor(data, task);
@@ -91,7 +91,7 @@ export function Studio({ task, page, back, data, send, saveStatus }) {
               </button>
             )}
           </aside>
-          <Thinking {...{ task, data, send, now: Date.now() }} />
+          <Thinking {...{ match, task, data, send, now: Date.now() }} />
         </div>
       )}
       {tab === "work" && (
