@@ -23,6 +23,8 @@ import { Search } from "./Search.jsx";
 import { Library } from "./Library.jsx";
 import { Cycle, CycleStats } from "./Cycle.jsx";
 
+import { Parallel } from "./Parallel.jsx";
+import { isWaiting } from "./model.js";
 import { AzureDialog } from "./Azure.jsx";
 import { Board, WorkItemButton } from "./Board.jsx";
 import "./dashboard.css";
@@ -820,9 +822,11 @@ export default function App() {
                               />
                               {isFocusing
                                 ? "暫停一下"
-                                : elapsed > 0
-                                  ? "繼續專注"
-                                  : "開始專注"}
+                                : isWaiting(current)
+                                  ? "開始專注並審查"
+                                  : elapsed > 0
+                                    ? "繼續專注"
+                                    : "開始專注"}
                             </button>
                           </>
                         )}
@@ -1102,6 +1106,7 @@ export default function App() {
             </section>
             {!focusMode && (
               <div className="rail">
+                <Parallel {...{ data, send, now }} />
                 <Queue
                   key={tab}
                   initialProject={libraryProject}

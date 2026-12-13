@@ -116,7 +116,28 @@ try {
   await click("訂單服務");
   assert.equal(await page.getByLabel("專案篩選").inputValue(), "訂單服務");
   await page.getByLabel("專案篩選").selectOption("");
+  const waiting = page.getByRole("region", { name: "等待 AI" });
+  assert.equal(await waiting.locator("article").count(), 2);
   await shot("parallel");
+  await click("開始專注");
+  await waiting.getByRole("button", { name: "開始審查" }).first().click();
+  await click("切換並審查");
+  await page
+    .locator(".focus-title h2")
+    .filter({ hasText: "補齊庫存事件" })
+    .waitFor();
+  assert.equal(await waiting.locator("article").count(), 1);
+  await click("專案看板");
+  await page
+    .getByRole("region", { name: "庫存同步" })
+    .getByText("審查程式碼")
+    .waitFor();
+  await page.reload();
+  await page
+    .locator(".focus-title h2")
+    .filter({ hasText: "補齊庫存事件" })
+    .waitFor();
+  assert.equal(await waiting.locator("article").count(), 1);
   await click("偏好設定");
   await click("測試本機連線");
   await page.getByText("服務尚未啟動").waitFor();
