@@ -1,3 +1,4 @@
+import { readBody } from "./server/body.js";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { randomUUID } from "node:crypto";
@@ -22,17 +23,6 @@ function ensureSeed() {
     seed.rev = Date.now().toString(36);
     fs.writeFileSync(DATA_FILE, JSON.stringify(seed, null, 2), "utf8");
   }
-}
-
-function readBody(req) {
-  return new Promise((resolve, reject) => {
-    let raw = "";
-    req.on("data", (c) => {
-      raw += c;
-    });
-    req.on("end", () => resolve(raw));
-    req.on("error", reject);
-  });
 }
 
 // Local JSON persistence. Registered FIRST in the plugins array so its
