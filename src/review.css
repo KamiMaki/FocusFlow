@@ -480,3 +480,85 @@ button.ff-raw {
     transition: width 180ms ease-out;
   }
 }
+
+.ff-turn,
+.ff-turn button,
+.ff-patch-tools,
+.ff-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.ff-turn {
+  background: var(--inset);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 3px;
+}
+.ff-turn button,
+.ff-wrap {
+  color: var(--secondary);
+  font-size: 13px;
+  min-height: 32px;
+  padding: 5px 10px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+}
+.ff-turn button:first-child svg {
+  transform: rotate(180deg);
+}
+.ff-turn button:not(:disabled):hover,
+.ff-wrap:hover {
+  background: var(--hover);
+  color: var(--accent);
+}
+.ff-turn small {
+  padding-inline: 6px;
+  min-width: 6ch;
+  text-align: center;
+}
+.ff-patch-tools {
+  gap: 12px;
+}
+.ff-wrap {
+  border: 1px solid var(--line);
+}
+.ff-wrap[aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--accent);
+}
+.ff-unit[data-wrap="true"] .ff-patch {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ff-unit[data-wrap="true"] .ff-patch span {
+  width: 100%;
+}
+.ff-unit[data-wrap="true"] .ff-patch span:not([data-kind="hunk"]) {
+  padding-left: calc(14px + 13.5ch);
+  text-indent: -13.5ch;
+}
+.ff-unit[data-wrap="true"] .ff-patch :is(i, b) {
+  text-indent: 0;
+  font-size: 1em;
+}
+.ff-reading,
+.ff-unit,
+.ff-file {
+  min-width: 0;
+}
+.ff-reading {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ff-turn button:not(:disabled):hover svg {
+    translate: 2px 0;
+  }
+  .ff-turn button:first-child:not(:disabled):hover svg {
+    translate: -2px 0;
+  }
+  .ff-turn svg {
+    transition: translate 150ms ease-out;
+  }
+}

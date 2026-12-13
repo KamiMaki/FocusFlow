@@ -9,14 +9,15 @@ import {
   splitDiff,
   diffRows,
 } from "./reviewFlow.js";
+import { openReader, readerNavigation } from "./readerPosition.js";
 import "./review.css";
 const short = (sha) => sha.slice(0, 8);
-function Patch({ patch }) {
+function Patch({ patch, initial }) {
   const rows = React.useMemo(() => diffRows(patch), [patch]);
-  const [raw, setRaw] = useState(false);
+  const [raw, setRaw] = useState(initial?.raw ?? false);
   return (
     <>
-      <pre className="ff-patch" tabIndex={0}>
+      <pre className="ff-patch" tabIndex={0} data-raw={raw}>
         {raw
           ? patch
           : rows.map((line, i) => (
@@ -38,8 +39,64 @@ function Patch({ patch }) {
     </>
   );
 }
-function Unit({ unit, index, files, pair, seen, approve }) {
+function Unit({
+  unit,
+  index,
+  files,
+  pair,
+  seen,
+  approve,
+  bookmark,
+  select,
+  count,
+}) {
   const [patch, setPatch] = useState(null);
+  const [initial] = useState(() => bookmark.position(unit.sha));
+  const [wrap, setWrap] = useState(initial.wrap);
+  const section = useRef(null);
+  React.useLayoutEffect(() => {
+    bookmark.save(unit.sha, initial);
+  }, [bookmark, unit.sha, initial]);
+  React.useLayoutEffect(() => {
+    if (!patch) return;
+    const node = section.current;
+    const details = Array.from(node.querySelectorAll(".ff-file"));
+    const entries = details.map((detail) => ({
+      detail,
+      pre: detail.querySelector("pre"),
+    }));
+    entries.forEach(({ pre }, i) => {
+      const position = initial.files[i];
+      if (!position) return;
+      pre.scrollLeft = position.x;
+      pre.scrollTop = position.y;
+    });
+    // Restore only after Git responds and the expanded file heights are known.
+    if (initial.files.length)
+      window.scrollTo({ top: initial.y, behavior: "instant" });
+    let y = window.scrollY;
+    const track = () => {
+      y = window.scrollY;
+    };
+    const save = () =>
+      bookmark.save(unit.sha, {
+        y,
+        wrap: node.dataset.wrap === "true",
+        files: entries.map(({ detail, pre }) => ({
+          open: detail.open,
+          x: pre.scrollLeft,
+          y: pre.scrollTop,
+          raw: pre.dataset.raw === "true",
+        })),
+      });
+    window.addEventListener("scroll", track, { passive: true });
+    window.addEventListener("pagehide", save);
+    return () => {
+      save();
+      window.removeEventListener("pagehide", save);
+      window.removeEventListener("scroll", track);
+    };
+  }, [patch, bookmark, unit.sha, initial]);
   const [error, setError] = useState("");
   useEffect(() => {
     let live = true;
@@ -60,11 +117,33 @@ function Unit({ unit, index, files, pair, seen, approve }) {
     .map((file, i) => ({ ...file, i, focus: unit.focus.includes(file.path) }))
     .sort((a, b) => Number(b.focus) - Number(a.focus));
   return (
-    <section className="ff-unit panel">
+    <section className="ff-unit panel" ref={section} data-wrap={wrap}>
       <div className="ff-line">
-        <small>
-          提交 {String(index + 1).padStart(2, "0")}　·　{short(unit.sha)}
-        </small>
+        <div className="ff-turn" role="group" aria-label="切換提交">
+          <button
+            aria-label="上一筆"
+            aria-keyshortcuts="Alt+ArrowUp"
+            title="上一筆 · Alt ↑"
+            disabled={!index}
+            onClick={() => select(index - 1)}
+          >
+            <Icon name="arrow" size={15} />
+            上一筆
+          </button>
+          <small aria-live="polite" aria-atomic="true">
+            {index + 1} / {count}
+          </small>
+          <button
+            aria-label="下一筆"
+            aria-keyshortcuts="Alt+ArrowDown"
+            title="下一筆 · Alt ↓"
+            disabled={index + 1 === count}
+            onClick={() => select(index + 1)}
+          >
+            下一筆
+            <Icon name="arrow" size={15} />
+          </button>
+        </div>
         <button
           className={seen ? "secondary" : "primary"}
           disabled={!patch || !pair.current || pair.locked}
@@ -83,13 +162,42 @@ function Unit({ unit, index, files, pair, seen, approve }) {
       </dl>
       <div className="ff-line">
         <h3>程式碼差異</h3>
-        <small>Git · {files.length} 個檔案</small>
+        <div className="ff-patch-tools">
+          <small>
+            {short(unit.sha)} · {files.length} 個檔案
+          </small>
+          <button
+            className="ff-wrap"
+            aria-pressed={wrap}
+            onClick={() => setWrap(!wrap)}
+            title="長行太寬時，換行閱讀"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.35"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M2 3h12M2 7h9a2.5 2.5 0 1 1 0 5H7m2-2-2 2 2 2M2 12h2" />
+            </svg>
+            自動換行
+          </button>
+        </div>
       </div>
       {error && <p role="alert">{error}</p>}
       {!patch && !error && <p role="status">正在讀取 Git…</p>}
       {patch &&
-        ordered.map((f) => (
-          <details className="ff-file" key={f.path} open={f.focus || undefined}>
+        ordered.map((f, i) => (
+          <details
+            className="ff-file"
+            key={f.path}
+            open={initial.files[i]?.open ?? f.focus}
+          >
             <summary>
               {f.focus && <b>重點</b>}
               {f.path}{" "}
@@ -103,7 +211,7 @@ function Unit({ unit, index, files, pair, seen, approve }) {
                 )}
               </small>
             </summary>
-            <Patch patch={patch[f.i]} />
+            <Patch patch={patch[f.i]} initial={initial.files[i]} />
           </details>
         ))}
     </section>
@@ -380,17 +488,46 @@ function Report({ context, task, send, data, saveStatus, reload, setPushing }) {
     review,
     context,
   );
-  const [index, select] = useState(
-    Math.max(
-      0,
-      report.units.findIndex((u) => !review.approved.includes(u.sha)),
-    ),
-  );
+  const bookmark = context.bookmark;
+  const [index, select] = useState(() => {
+    const last = report.units.findIndex((u) => u.sha === bookmark.current);
+    return last >= 0
+      ? last
+      : Math.max(
+          0,
+          report.units.findIndex((u) => !review.approved.includes(u.sha)),
+        );
+  });
+  const list = useRef(null);
+  React.useLayoutEffect(() => {
+    const sidebar = list.current;
+    const active = sidebar.querySelector('[aria-current="step"]');
+    const top = active.offsetTop;
+    if (top < sidebar.scrollTop) sidebar.scrollTop = top;
+    else if (
+      top + active.offsetHeight >
+      sidebar.scrollTop + sidebar.clientHeight
+    )
+      sidebar.scrollTop = top + active.offsetHeight - sidebar.clientHeight;
+  }, [index]);
+  useEffect(() => {
+    function navigate(e) {
+      if (document.querySelector("dialog[open]")) return;
+      const direction = readerNavigation(e);
+      if (!direction) return;
+      e.preventDefault();
+      select((i) =>
+        Math.max(0, Math.min(i + direction, report.units.length - 1)),
+      );
+    }
+    window.addEventListener("keydown", navigate);
+    return () => window.removeEventListener("keydown", navigate);
+  }, [report.units.length]);
   const plan = task.planVersions?.find((v) => v.id === task.confirmedPlanId);
   const unit = report.units[index],
     seen = review.approved.includes(unit.sha);
   const reader = useRef();
-  useEffect(() => {
+  React.useLayoutEffect(() => {
     if (reader.current?.getBoundingClientRect().top < 0)
       reader.current.scrollIntoView({ block: "start" });
   }, [index]);
@@ -424,7 +561,7 @@ function Report({ context, task, send, data, saveStatus, reload, setPushing }) {
   }
   return (
     <div className="ff-review">
-      <aside>
+      <aside ref={list}>
         <div className="ff-review-lead">
           <div className="ff-line">
             <small>本輪改動</small>
@@ -477,7 +614,8 @@ function Report({ context, task, send, data, saveStatus, reload, setPushing }) {
         <Unit
           key={unit.sha}
           files={filesBySha[unit.sha]}
-          {...{ index, unit, pair, approve, seen }}
+          {...{ index, unit, pair, approve, seen, bookmark, select }}
+          count={report.units.length}
         />
         <section ref={end} className="panel ff-verdict">
           <div className="ff-line">
@@ -583,9 +721,10 @@ export function Review(props) {
     if (!repo) return;
     let live = true;
     localPost("review/inspect", { repo, taskId: task.id })
-      .then((result) => {
+      .then(async (result) => {
+        const bookmark = await openReader({ ...result, repo });
         if (!live) return;
-        setContext({ ...result, repo });
+        setContext({ ...result, repo, bookmark });
         if (result.head !== result.report.units.at(-1).sha) return;
         send({
           type: "reviewReady",
