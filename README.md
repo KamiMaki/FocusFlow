@@ -4,6 +4,8 @@
 
 FocusFlow 是本機單人工作台，資料保存在 `data/focusflow.json`。核心功能可離線使用。選用 OpenCode 產生文字時，模型供應商可能會接收資料及計費。
 
+**Ctrl + K** 搜尋待辦、想法和文件。**Ctrl + Shift + K** 快速記下。兩者都只在 FocusFlow 頁面生效。
+
 ## 日常流程
 
 1. 用首頁輸入框隨手記下工作、個人或待聯絡事項，稍後才補分類、標籤、目標日與提醒。
@@ -11,7 +13,7 @@ FocusFlow 是本機單人工作台，資料保存在 `data/focusflow.json`。核
 3. 選一項任務專注執行，逐步打勾，暫停時可記錄原因。頁首可切換天空藍與藍黑。
 4. 透過歷史回顧與工作報表檢視工時及中斷，複製或下載日週報。
 
-[操作指南](docs/usage/dashboard.md) · [提醒與分類](docs/usage/planning.md) · [模型設定](docs/usage/opencode.md) · [日週報](docs/usage/reports.md)
+[桌面完整流程](docs/usage/workspace.md) · [開發統計](docs/usage/cycle.md) · [專案文件庫](docs/usage/library.md) · [提醒與分類](docs/usage/planning.md) · [模型設定](docs/usage/opencode.md) · [日週報](docs/usage/reports.md)
 
 ## 開始使用
 
@@ -54,4 +56,4 @@ npm run preview
 
 Vite + React。執行 `npm test` 測試核心邏輯與 OpenCode API，`npm run test:coverage` 檢查核心 JS 覆蓋率，`npm run test:ui` 使用 Chrome 和模擬資料驗證畫面流程。
 
-[工作區架構](docs/technical/dashboard.md) · [計時機制](docs/technical/focusflow.md) · [更新紀錄](docs/changelog/2026-12-12-dashboard.md)
+[工作區架構](docs/technical/workspace.md) · [計時機制](docs/technical/focusflow.md) · [更新紀錄](docs/changelog/2026-12-13-workspace.md)
