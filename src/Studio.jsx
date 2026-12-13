@@ -3,8 +3,9 @@ import { Review, Handoff, refreshCi } from "./Review.jsx";
 import { ProjectSessions } from "./ProjectSessions.jsx";
 import { Thinking } from "./Thinking.jsx";
 import { Icon } from "./Icon.jsx";
-import { localPost, repoFor, hasReview } from "./reviewFlow.js";
-import { isWaiting } from "./model.js";
+import { repoFor, hasReview } from "./reviewFlow.js";
+import { checkArrival, waitLabel, waitingReports } from "./arrival.js";
+import "./arrival.css";
 
 export function Studio({ task, page, back, data, send, saveStatus }) {
   const [tab, setTab] = useState(page);
@@ -117,85 +118,237 @@ export function Studio({ task, page, back, data, send, saveStatus }) {
   );
 }
 
-export function ReviewWatcher({ data, send }) {
-  const latest = useRef({ data, send });
-  latest.current = { data, send };
+const ArrivalContext = React.createContext(null);
+
+export function ReviewWatcher({ data, send, quiet = false, children }) {
+  const latest = useRef();
+  latest.current = { data, send, quiet };
+  const trigger = useRef(null);
+  const [checks, setChecks] = useState(new Map());
+  const [checking, setChecking] = useState(false);
+  const [notice, setNotice] = useState(null);
   useEffect(() => {
     let active = true,
-      timer;
-    async function check() {
-      const { data, send } = latest.current;
-      for (const task of data.tasks) {
-        if (!active) break;
-        if (["pending", "running"].includes(task.delivery?.ci?.state)) {
-          await refreshCi(task, send);
+      busy = false,
+      timer,
+      ciTimer;
+    const getData = () => latest.current.data;
+    async function cycle(manual = false) {
+      if (busy || !active) return;
+      clearTimeout(timer);
+      busy = true;
+      const targets = waitingReports(getData());
+      const next = new Map();
+      const arrivals = [];
+      if (targets.length && manual) setChecking(true);
+      try {
+        for (const target of targets) {
+          const result = await checkArrival(target, getData);
+          if (!active) return;
+          if (result.kind === "discard") continue;
+          if (result.kind === "ready") {
+            const updated = latest.current.send(result.action);
+            const saved = updated?.tasks.find((t) => t.id === target.task.id);
+            if (
+              saved &&
+              hasReview(saved) &&
+              saved.reviewReady.head === result.action.head
+            )
+              arrivals.push(saved);
+          } else next.set(target.key, { kind: result.kind, time: Date.now() });
         }
-        const repo = repoFor(data, task);
-        if (!repo || !isWaiting(task)) continue;
-        try {
-          const { report, publishedAt, head } = await localPost(
-            "review/inspect",
-            { repo, taskId: task.id },
-          );
-          if (active && report.units.at(-1).sha === head)
-            send({
-              type: "reviewReady",
-              id: task.id,
-              head,
-              at: publishedAt,
-              repo,
-            });
-        } catch {
-          /* A missing or incomplete file is retried. Explicit inspection shows the error. */
+        if (active) {
+          setChecks(next);
+          if (arrivals.length && !latest.current.quiet) setNotice(arrivals);
+        }
+      } finally {
+        busy = false;
+        if (active) {
+          setChecking(false);
+          timer = setTimeout(cycle, 30000);
         }
       }
-      if (active) timer = setTimeout(check, 30000);
     }
-    timer = setTimeout(check, 1000);
+    async function refreshBuilds() {
+      for (const task of getData().tasks) {
+        if (!active) return;
+        if (["pending", "running"].includes(task.delivery?.ci?.state))
+          await refreshCi(task, latest.current.send);
+      }
+      if (active) ciTimer = setTimeout(refreshBuilds, 30000);
+    }
+    timer = setTimeout(cycle, 1000);
+    ciTimer = setTimeout(refreshBuilds, 1000);
+    trigger.current = () => cycle(true);
     return () => {
       active = false;
       clearTimeout(timer);
+      clearTimeout(ciTimer);
+      trigger.current = null;
     };
   }, []);
-  return null;
+  useEffect(() => {
+    if (!notice) return;
+    if (quiet) {
+      setNotice(null);
+      return;
+    }
+    const timer = setTimeout(() => setNotice(null), 5200);
+    return () => clearTimeout(timer);
+  }, [notice, quiet]);
+  return (
+    <ArrivalContext.Provider
+      value={{ checks, checking, quiet, refresh: () => trigger.current?.() }}
+    >
+      {children}
+      {!quiet && notice && (
+        <div role="status" className="ff-arrival-notice">
+          <Icon name="check" size={17} />
+          <span>
+            {notice.length === 1 ? notice[0].title : notice.length + " 份報告"}{" "}
+            · 已可驗收
+          </span>
+        </div>
+      )}
+    </ArrivalContext.Provider>
+  );
+}
+
+const issueNames = {
+  binding: "請檢查專案路徑",
+  invalid: "報告尚未通過核對",
+  offline: "無法讀取本機報告",
+  stale: "等待本輪新版本",
+};
+function ArrivalStatus({ data, open }) {
+  const sync = React.useContext(ArrivalContext);
+  const targets = waitingReports(data);
+  if (!sync || !targets.length) return null;
+  const problems = targets.filter(
+    (t) => issueNames[sync.checks.get(t.key)?.kind],
+  );
+  const last = Math.max(
+    ...targets.map((t) => sync.checks.get(t.key)?.time || 0),
+  );
+  const summary = problems.length
+    ? problems.length + " 件需留意"
+    : last
+      ? "尚未收到新報告"
+      : "等待檢查";
+  return (
+    <div className="ff-arrival-status" data-error={!!problems.length}>
+      <div className="ff-arrival-sync">
+        <span aria-live={sync.quiet ? "off" : "polite"}>
+          {sync.checking ? "正在檢查報告…" : summary}
+        </span>
+        <small>
+          {last
+            ? new Date(last).toLocaleTimeString("zh-TW", {
+                hour12: false,
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : null}
+        </small>
+        <button
+          type="button"
+          className="text-button"
+          aria-disabled={sync.checking}
+          onClick={sync.refresh}
+          aria-label="重新檢查驗收報告"
+          title="重新檢查所有已連接且等待中的報告"
+        >
+          <Icon name="history" size={15} />
+          檢查報告
+        </button>
+      </div>
+      {problems.map((t) => (
+        <button
+          key={t.key}
+          className="text-button ff-arrival-issue"
+          onClick={() => open(t.task, "review")}
+        >
+          <span>{t.task.title}</span>
+          {issueNames[sync.checks.get(t.key).kind]}
+          <Icon name="arrow" size={14} />
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export function Ready({ data, open, send }) {
-  const tasks = data.tasks.filter(
-    (t) => !t.done && hasReview(t) && repoFor(data, t) === t.reviewReady.repo,
-  );
+  const tasks = data.tasks
+    .filter(
+      (t) => !t.done && hasReview(t) && repoFor(data, t) === t.reviewReady.repo,
+    )
+    .sort((a, b) => a.reviewReady.at - b.reviewReady.at);
   const [pending, setPending] = useState(null);
-  if (!tasks.length) return null;
-  function start(task) {
+  function start(task, confirm) {
     const ready = task.cycle?.entries.at(-1)?.stage === "ready";
-    if (ready && data.timer.running && pending !== task.id) {
-      setPending(task.id);
+    if (ready && data.timer.running && !confirm) {
+      setPending({
+        id: task.id,
+        startedAt: data.timer.startedAt,
+        currentId: data.currentId,
+        head: task.reviewReady.head,
+      });
       return;
     }
     if (ready) send({ type: "reviewWaiting", id: task.id });
     open(task, "review");
   }
   return (
-    <section className="ff-ready panel">
-      <h2>
-        待我驗收 <span className="count">{tasks.length}</span>
-      </h2>
-      {tasks.map((task) => (
-        <div key={task.id} className="ff-line">
-          <div>
-            <small>{task.project}</small>
-            <p>{task.title}</p>
-          </div>
-          {pending === task.id && (
-            <button className="text-button" onClick={() => setPending(null)}>
-              取消
-            </button>
-          )}
-          <button className="text-button" onClick={() => start(task)}>
-            {pending === task.id ? "儲存專注並切換" : "查看成果"}
-          </button>
-        </div>
-      ))}
-    </section>
+    <>
+      {tasks.length > 0 && (
+        <section className="ff-ready panel" aria-label="待我驗收">
+          <h2>
+            <Icon name="tasks" size={18} />
+            待我驗收 <span className="count">{tasks.length}</span>
+          </h2>
+          {tasks.map((task) => {
+            const confirm =
+              data.timer.running &&
+              pending?.id === task.id &&
+              pending.startedAt === data.timer.startedAt &&
+              pending.currentId === data.currentId &&
+              pending.head === task.reviewReady.head;
+            const at = new Date(task.reviewReady.at);
+            return (
+              <div key={task.id} className="ff-line">
+                <div>
+                  <p>{task.title}</p>
+                  <small>
+                    {task.project} ·{" "}
+                    <time title={at.toLocaleString("zh-TW")}>
+                      {waitLabel(task.reviewReady.at)}送達
+                    </time>
+                  </small>
+                </div>
+                {confirm && (
+                  <button
+                    className="text-button"
+                    onClick={() => setPending(null)}
+                  >
+                    取消
+                  </button>
+                )}
+                <button
+                  className="text-button"
+                  onClick={() => start(task, confirm)}
+                >
+                  {confirm
+                    ? data.timer.phase === "break"
+                      ? "結束休息並切換"
+                      : "儲存專注並切換"
+                    : "查看成果"}
+                </button>
+              </div>
+            );
+          })}
+        </section>
+      )}
+      <ArrivalStatus data={data} open={open} />
+    </>
   );
 }
