@@ -1,5 +1,6 @@
 import { sameOrigin, generateText } from "./opencode.js";
 import { inspect as inspectRepository } from "./review.js";
+import { readFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
@@ -133,6 +134,115 @@ async function push(body, { inspect, git, generate }) {
   return { pushed: true, head, branch, remote };
 }
 
+async function ciStatus(body, inspect, env) {
+  const { head, repo, taskId } = body;
+  const disabled = {
+    head,
+    state: "disabled",
+    message: "這個專案未設定 CI 追蹤。",
+  };
+  if (!env.FOCUSFLOW_CI_PROJECTS) return disabled;
+  const current = await inspect(repo, taskId);
+  if (
+    current.report.units.at(-1).sha !== head ||
+    (body.remote && body.remote !== current.remote)
+  )
+    fail(409, "這份報告的版本或目的地已變更。");
+  const branch = body.branch || current.branch;
+  if (!branch || typeof branch !== "string")
+    fail(409, "請確認已推送的分支名稱。");
+  const configs = JSON.parse(env.FOCUSFLOW_CI_PROJECTS);
+  if (!current.remote || !Object.hasOwn(configs, current.remote))
+    return disabled;
+  const {
+    projectUrl,
+    repositoryId,
+    definition,
+    tokenFile,
+    apiVersion = "7.1",
+  } = configs[current.remote];
+  const url = new URL(projectUrl);
+  if (
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    !Number.isSafeInteger(definition) ||
+    definition < 1 ||
+    typeof repositoryId !== "string" ||
+    !repositoryId ||
+    typeof tokenFile !== "string" ||
+    !/^\d+\.\d+$/.test(apiVersion)
+  )
+    fail(400, "請確認本機 CI 設定。");
+  const project = url.href.replace(/\/+$/, "");
+  const ref = "refs/heads/" + branch;
+  const query = new URLSearchParams({
+    "api-version": apiVersion,
+    definitions: String(definition),
+    repositoryId,
+    repositoryType: "TfsGit",
+    branchName: ref,
+    queryOrder: "queueTimeDescending",
+    $top: "100",
+  });
+  const token = (await readFile(tokenFile, "utf8")).trim();
+  if (!token) fail(400, "本機 CI 認證尚未設定。");
+  const response = await fetch(project + "/_apis/build/builds?" + query, {
+    headers: {
+      Accept: "application/json",
+      Authorization: "Basic " + Buffer.from(":" + token).toString("base64"),
+    },
+    redirect: "error",
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) fail(502, "CI 查詢失敗，請確認內網連線及建置讀取權限。");
+  const builds = (await response.json()).value;
+  const build = builds.find(
+    (item) =>
+      item.sourceVersion === head &&
+      item.sourceBranch === ref &&
+      item.definition?.id === definition &&
+      item.repository?.id === repositoryId,
+  );
+  if (!build)
+    return {
+      head,
+      state: "pending",
+      message: "最近 100 次建置中未找到此提交。",
+    };
+  if (!Number.isSafeInteger(build.id)) fail(502, "CI 回傳的建置編號無法辨識。");
+  const link = project + "/_build/results?buildId=" + build.id;
+  const states = new Map([
+    ["succeeded", "succeeded"],
+    ["failed", "failed"],
+    ["canceled", "canceled"],
+    ["partiallySucceeded", "partial"],
+  ]);
+  const state =
+    build.status === "completed"
+      ? states.get(build.result)
+      : build.status === "inProgress"
+        ? "running"
+        : "pending";
+  if (!state) fail(502, "CI 已完成，結果無法辨識。");
+  const labels = {
+    pending: "排隊中",
+    running: "執行中",
+    succeeded: "成功",
+    failed: "失敗",
+    partial: "部分成功",
+    canceled: "已取消",
+  };
+  return {
+    head,
+    state,
+    message: "建置 #" + build.id + " · " + labels[state],
+    url: link,
+  };
+}
+
 export function deliveryAPI({
   inspect = inspectRepository,
   git = runGit,
@@ -150,7 +260,7 @@ export function deliveryAPI({
     }
     try {
       if (!sameOrigin(req)) fail(403, "請從本機 FocusFlow 開啟。");
-      if (req.method !== "POST" || req.url !== "/push")
+      if (req.method !== "POST" || !["/push", "/ci"].includes(req.url))
         fail(404, "找不到指定操作。");
       if (!/^application\/json(?:;|$)/i.test(req.headers["content-type"]))
         fail(415, "請使用 JSON 格式。");
@@ -174,6 +284,8 @@ export function deliveryAPI({
         !sha.test(body.head)
       )
         fail(400, "請確認工作目錄、任務與版本。");
+      if (req.url === "/ci")
+        return reply(200, await ciStatus(body, inspect, env));
       if (
         body.confirmed !== true ||
         typeof body.model !== "string" ||

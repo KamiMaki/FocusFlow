@@ -132,3 +132,14 @@ it("rejects an origin containing credentials even when its UI preview was redact
   expect((await post()).status).toBe(409);
   expect(git.mock.calls.some(([, args]) => args[0] === "push")).toBe(false);
 });
+it("reports local tracking as disabled without reading a repository or invoking the CLI", async () => {
+  const response = await fetch(origin + "/ci", {
+    method: "POST",
+    headers: { origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ repo: body.repo, taskId: body.taskId, head }),
+  });
+  expect(await response.json()).toMatchObject({ state: "disabled", head });
+  expect(inspect).not.toHaveBeenCalled();
+  expect(git).not.toHaveBeenCalled();
+  expect(generate).not.toHaveBeenCalled();
+});
