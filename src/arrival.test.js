@@ -47,13 +47,12 @@ it("accepts only matching submissions published after this handoff", async () =>
   }
 });
 
-it("drops responses if the task is switched, deleted, re-bound, handed off again or already received", async () => {
+it("drops responses if the task is switched, deleted, re-bound or handed off again", async () => {
   for (const patch of [
     { done: true },
     { repo: "D:/other" },
     { cycle: { entries: [{ stage: "waiting", at: 1050 }] } },
     { cycle: { entries: [{ stage: "code", at: 1020 }] } },
-    { reviewReady: { head: "abc", repo: request.repo } },
   ]) {
     const result = await checkArrival(
       request,
@@ -83,6 +82,23 @@ it("drops responses if the task is switched, deleted, re-bound, handed off again
       )
     ).kind,
   ).toBe("stale");
+});
+
+it("records a stale check for a repeated HEAD while waiting for revisions", async () => {
+  for (const review of [undefined, { returnedHead: "abc" }]) {
+    const waiting = {
+      ...task,
+      reviewReady: { head: "abc", repo: request.repo, at: 900 },
+      review,
+    };
+    const current = { ...data, tasks: [waiting] };
+    const result = await checkArrival(
+      waitingReports(current)[0],
+      () => current,
+      async () => report,
+    );
+    expect(result).toEqual({ kind: "stale" });
+  }
 });
 
 it("distinguishes pending, invalid and unavailable checks", async () => {

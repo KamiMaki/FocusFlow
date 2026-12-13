@@ -35,8 +35,7 @@ export async function checkArrival(
   if (
     !isWaiting(current) ||
     repoFor(data, current) !== repo ||
-    current.cycle.entries.at(-1).at !== at ||
-    (current.reviewReady?.head === head && current.reviewReady?.repo === repo)
+    current.cycle.entries.at(-1).at !== at
   )
     return { kind: "discard" };
   if (
@@ -45,7 +44,8 @@ export async function checkArrival(
     report.units?.at(-1)?.sha !== head ||
     !Number.isFinite(publishedAt) ||
     publishedAt < at ||
-    current.review?.returnedHead === head
+    current.review?.returnedHead === head ||
+    (current.reviewReady?.head === head && current.reviewReady?.repo === repo)
   )
     return { kind: "stale" };
   return {
