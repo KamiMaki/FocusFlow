@@ -1,38 +1,37 @@
-# 專案看板技術說明
+# 專案看板
 
 ## 這次改了什麼
 
-新增 src/Board.jsx、src/board.css、src/board.js 及 src/board.test.js。沿用專案、任務、計時與開發階段紀錄。原始資料檔和歷史快照不需重建。
+- 修改 src/board.js、src/board.test.js、src/Board.jsx、src/board.css，取消手動欄位和專案卡，改以專案分組。
+- 修改 src/model.js、src/model.test.js，支援歷史任務的看板歸屬。修改 src/App.jsx、src/Icon.jsx、src/Queue.jsx，加入導覽與篩選。新增 src/workspace.css 統一介面。
+- 新增 e2e/board.mjs 並更新 package.json。整合 src/Azure.jsx 與 src/Parallel.jsx。沒有刪除使用者資料。
 
 ## 為什麼這樣做
 
-以任務 ID 取最新狀態，避免跨日結轉膨脹總數。任務勾選、專案手動欄位與 Azure 工作項目分開儲存，避免拖曳卡片觸發外部更新。頁面使用本機樣式與圖示，無需 CDN。
+開工、等待與交付已記在任務上。依這些事件分組，不必維護另一組看板狀態。遠端卡號只屬於任務。
 
 ## 怎麼運作的
 
-~~~text
-App → Board → projectRows → 專案分組、計數、判斷狀態 → 四欄卡片
-         ├─ 拖曳或選單 → updateStatus → send(patch) → 本機資料
-         ├─ 專案名稱 → onOpenProject(project)
-         └─ Azure 按鈕 → onConnect(project)
-~~~
+```text
+今日任務 → orderedTasks → projectRows ← 歷史完成記錄及投入時間
+                              ↓
+                          Board → Group → WorkItemButton → AzureDialog
+                              ↓
+                      App.navigate → Queue.initialProject
+```
 
-projectRows 依今天任務、由新至舊的 history 掃描。相同任務保留最新狀態，但曾有工時就保留進度證據。只顯示 data.projects 列出的專案。未結束的 cycle 取最後一段，等候與待確認只計未完成任務。目標日期早於本機今日才算逾期。手動欄位由 data.projectStatus 的專案名稱索引，選 auto 即移除覆寫。Azure 狀態由 data.boardLinks 的工作項目編號與 state 呈現。
+先掃當日再掃由新到舊的歷史記錄，依 id 去重，歷史未結案項目只提供過往投入的判定。歷史快照的 boardProject 對應目前專案，project 保留原值。群組只在資料或日期改變時重新計算。切換專案檢視不觸發 select，因此不會重設計時器。
 
 ## 怎麼使用
 
-~~~js
-import { projectRows, updateStatus } from "./src/board.js"
+```js
+import { projectRows } from "./src/board.js";
+const [row] = projectRows({projects:["商店"],tasks:[{id:1, project:"商店",title:"驗收"}],history:[]});
+console.log(row.planned.length, row.percent); // 1 0
+```
 
-const cards = projectRows(data, Date.now())
-const patch = updateStatus(data, "商店", "review")
-if (patch) send({type:"patch", patch})
-~~~
-
-狀態鍵為 todo、doing、review、done。API 也接受 auto 恢復自動模式。執行 npm test -- src/board.test.js 驗證彙總、切換與復原。
+驗證使用 `node e2e/board.mjs`。環境變數 PREVIEW=1 可把桌面預覽寫入 .omc。
 
 ## 注意事項
 
-掃描成本隨歷史任務筆數增加，React 以資料物件及本機日期快取結果。缺少 ID 的舊快照無法可靠地跨日去重。已歸檔的任務依快照所存的專案名分組，若曾改名或重新使用名稱，歷史統計需留意名稱差異。完成度依任務件數計算，不以工時或子步驟加權。Azure 狀態不是持續即時串流。
-
-專案更名與移除由 src/model.js 的 transition 同步處理 projectStatus 與 boardLinks，測試見 src/model.test.js。移除專案時清除關聯以保留「未分類」原有設定。
+掃描歷史成本與總快照任務數成正比，排序只作用於當前任務。舊資料曾改名而沒有對應紀錄時，無法推斷原本的專案。開發等待狀態由使用者切換，Azure 以最近核對結果為準。
