@@ -614,3 +614,28 @@ it("keeps project repository bindings through rename and discards them on remova
     transition(d, { type: "removeProject", name: "B" }, baseTime).projectRepos,
   ).toEqual({});
 });
+it("stops active review time on acceptance and preserves each revision for later lookup", () => {
+  let d = setup();
+  const id = d.currentId;
+  d = transition(d, { type: "cycleStage", id, stage: "code" }, baseTime);
+  d = transition(d, { type: "start" }, baseTime);
+  const review = {
+    head: "first",
+    reportKey: "{}",
+    approved: ["first"],
+    acceptedAt: baseTime + 30000,
+  };
+  d = transition(d, { type: "saveReview", id, review }, baseTime + 30000);
+  expect(d.timer.running).toBe(false);
+  expect(d.tasks[0].cycle.entries.at(-1).stage).toBe("push");
+  d = transition(
+    d,
+    {
+      type: "saveReview",
+      id,
+      review: { head: "another", reportKey: "new", approved: [] },
+    },
+    baseTime + 40000,
+  );
+  expect(d.tasks[0].reviewHistory[0]).toMatchObject(review);
+});

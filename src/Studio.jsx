@@ -101,6 +101,7 @@ export function Studio({ task, page, back, data, send, saveStatus }) {
       )}
       {tab === "review" && (
         <Review
+          onHandoff={() => setTab("work")}
           key={JSON.stringify([repo, task.id])}
           {...{ task, send, data, saveStatus, setPushing }}
         />

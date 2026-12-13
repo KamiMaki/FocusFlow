@@ -324,6 +324,30 @@ export function transition(input, action, now = Date.now()) {
   switch (action.type) {
     case "tick":
       return data;
+    case "saveReview": {
+      const task = data.tasks.find((t) => t.id === action.id);
+      if (!task || task.done) return data;
+      const review = action.review;
+      const patch = { review };
+      if (task.review?.reportKey && task.review.reportKey !== review.reportKey)
+        patch.reviewHistory = [...(task.reviewHistory || []), task.review];
+      if (
+        review.acceptedAt &&
+        !task.review?.acceptedAt &&
+        task.cycle &&
+        !task.cycle.closedAt
+      ) {
+        if (task.id === data.currentId && data.timer.phase === "focus")
+          data = transition(data, { type: "pause", silent: true }, now);
+        patch.cycle = moveCycle(
+          task.cycle,
+          "push",
+          now,
+          focusAt(data, task.id, liveFocusSeconds(data, now)),
+        );
+      }
+      return transition(data, { type: "updateTask", id: task.id, patch }, now);
+    }
     case "reviewReady": {
       const t = data.tasks.find((t) => t.id === action.id);
       if (

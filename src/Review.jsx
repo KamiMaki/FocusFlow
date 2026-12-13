@@ -386,6 +386,7 @@ function Report({ context, task, send, data, saveStatus, reload, setPushing }) {
       report.units.findIndex((u) => !review.approved.includes(u.sha)),
     ),
   );
+  const plan = task.planVersions?.find((v) => v.id === task.confirmedPlanId);
   const unit = report.units[index],
     seen = review.approved.includes(unit.sha);
   const reader = useRef();
@@ -402,9 +403,9 @@ function Report({ context, task, send, data, saveStatus, reload, setPushing }) {
   };
   const save = (patch) =>
     send({
-      type: "updateTask",
+      type: "saveReview",
       id: task.id,
-      patch: { review: { ...review, base: report.base, ...patch } },
+      review: { ...review, base: report.base, ...patch },
     });
   const end = useRef();
   function approve() {
@@ -494,7 +495,29 @@ function Report({ context, task, send, data, saveStatus, reload, setPushing }) {
           {report.risks.map((r, i) => (
             <p key={i}>留意　{r}</p>
           ))}
+          {plan && (
+            <details>
+              <summary>對照已確認計畫</summary>
+              <p style={{ whiteSpace: "pre-wrap" }}>{plan.text}</p>
+            </details>
+          )}
           <HtmlReport pair={pair} />
+          {!!task.reviewHistory?.length && (
+            <details>
+              <summary>歷次審查 · {task.reviewHistory.length} 版</summary>
+              {task.reviewHistory.map((old, i) => (
+                <div key={i}>
+                  <strong>
+                    第 {i + 1} 版 · {short(old.head)}
+                  </strong>
+                  <p>
+                    {old.approved.length} 筆已讀　
+                    {old.acceptedAt ? "曾通過驗收" : old.feedback || "未驗收"}
+                  </p>
+                </div>
+              ))}
+            </details>
+          )}
           <details>
             <summary>提出修改意見</summary>
             <textarea
@@ -596,6 +619,9 @@ export function Review(props) {
         </h2>
         <p>{!repo ? "到「交接開發」設定專案的 Git 根目錄。" : error}</p>
         <code>.focusflow/reviews/{task.id}/cycle.json</code>
+        <button className="primary" onClick={props.onHandoff}>
+          {!repo ? "連接本機專案" : "查看交接與報告位置"}
+        </button>
         {error && (
           <button className="secondary" onClick={reload}>
             重新讀取

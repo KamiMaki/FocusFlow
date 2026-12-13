@@ -62,6 +62,7 @@ export function handoff(task) {
   const plan = task.planVersions?.find((v) => v.id === task.confirmedPlanId);
   return [
     "請使用 focusflow-review，每一個 commit 為一個可獨立理解的 review unit。",
+    "如果技能清單未列出，請直接讀取 ~/.config/opencode/skills/focusflow-review/SKILL.md 或專案 .opencode/skills/focusflow-review/SKILL.md，依該目錄下 scripts/publish.mjs 驗證。",
     "任務 ID " + task.id,
     task.title,
     plan?.text || task.steps.map((s) => "- " + s.text).join("\n"),

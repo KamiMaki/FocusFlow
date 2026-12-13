@@ -86,9 +86,12 @@ function Group({ openStudio, items, label, current, today, setModal }) {
                   }[task.delivery.ci.state] || "待查")
                 : task.review?.acceptedAt
                   ? "已驗收"
-                  : task.reviewReady
-                    ? "待驗收"
-                    : "驗收"}
+                  : task.review?.returnedHead &&
+                      task.review?.returnedHead === task.reviewReady?.head
+                    ? "已退回"
+                    : task.reviewReady
+                      ? "待驗收"
+                      : "驗收"}
             </button>
             <WorkItemButton task={task} setModal={setModal} />
           </div>
