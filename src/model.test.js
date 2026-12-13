@@ -148,11 +148,17 @@ describe("focus time accounting", () => {
 
 describe("distraction reminders and planning", () => {
   it("snoozes a target day reminder and only re-arms it when the schedule changes", () => {
-    let d = transition(setup(), {
-      type: "addTask", title: "準備簡報", targetDate: "2026-09-05",
-    }, baseTime);
+    let d = transition(
+      setup(),
+      {
+        type: "addTask",
+        title: "準備簡報",
+        targetDate: "2026-09-05",
+      },
+      baseTime,
+    );
     const id = d.tasks.at(-1).id;
-    expect(dueTasks(d, baseTime).map(t => t.id)).toEqual([id]);
+    expect(dueTasks(d, baseTime).map((t) => t.id)).toEqual([id]);
     d = transition(d, { type: "taskNotified", ids: [id] }, baseTime);
     expect(dueTasks(d, baseTime)[0].notifiedAt).toBe(baseTime);
     d = transition(d, { type: "taskSnooze", id }, baseTime);
@@ -160,16 +166,27 @@ describe("distraction reminders and planning", () => {
     const later = baseTime + 600000;
     expect(dueTasks(d, later)[0].notifiedAt).toBeNull();
     d = transition(d, { type: "taskDismiss", id }, later);
-    d = transition(d, { type: "updateTask", id, patch: { note: "備忘" } }, later);
+    d = transition(
+      d,
+      { type: "updateTask", id, patch: { note: "備忘" } },
+      later,
+    );
     expect(dueTasks(normalizeData(d, later), later)).toHaveLength(0);
-    d = transition(d, { type: "updateTask", id, patch: { remindAt: later + 1 } }, later);
+    d = transition(
+      d,
+      { type: "updateTask", id, patch: { remindAt: later + 1 } },
+      later,
+    );
     expect(dueTasks(d, later)).toHaveLength(0);
     expect(dueTasks(d, later + 1)).toHaveLength(1);
     d = transition(d, { type: "complete", id }, later + 1);
     expect(dueTasks(d, later + 1)).toHaveLength(0);
   });
   it("also surfaces overdue ideas without an explicit reminder until dismissed", () => {
-    const idea = { ...createIdea("買茶", "none", "", setup(), baseTime), targetDate: "2026-09-04" };
+    const idea = {
+      ...createIdea("買茶", "none", "", setup(), baseTime),
+      targetDate: "2026-09-04",
+    };
     const d = transition(setup(), { type: "capture", idea }, baseTime);
     expect(dueIdeas(d, baseTime)).toHaveLength(1);
     const next = transition(d, { type: "ideaDismiss", id: idea.id }, baseTime);
@@ -185,24 +202,47 @@ describe("distraction reminders and planning", () => {
     };
     const idea = createIdea("確認規格", "30", "", d, baseTime);
     d = transition(d, { type: "capture", idea }, baseTime);
-    d = transition(d, {
-      type: "ideaSchedule", id: idea.id, patch: { ...idea, ...meta, text: "回覆規格" },
-    }, baseTime);
+    d = transition(
+      d,
+      {
+        type: "ideaSchedule",
+        id: idea.id,
+        patch: { ...idea, ...meta, text: "回覆規格" },
+      },
+      baseTime,
+    );
     const steps = [{ text: "確認交期", done: false }];
     const session = { id: "ses_a", title: "需求", directory: "/tmp" };
-    d = transition(d, { type: "promote", id: idea.id, steps, session }, baseTime + 100);
+    d = transition(
+      d,
+      { type: "promote", id: idea.id, steps, session },
+      baseTime + 100,
+    );
     const task = d.tasks.at(-1);
     expect(task).toMatchObject({
-      ...meta, title: "回覆規格", remindAt: idea.remindAt, sourceIdeaId: idea.id,
-      createdAt: baseTime + 100, steps, session,
+      ...meta,
+      title: "回覆規格",
+      remindAt: idea.remindAt,
+      sourceIdeaId: idea.id,
+      createdAt: baseTime + 100,
+      steps,
+      session,
     });
-    expect(d.ideas[0]).toMatchObject({ createdAt: baseTime, completedAt: baseTime + 100 });
+    expect(d.ideas[0]).toMatchObject({
+      createdAt: baseTime,
+      completedAt: baseTime + 100,
+    });
     d = transition(d, { type: "complete", id: task.id }, baseTime + 200);
     expect(d.tasks.at(-1).completedAt).toBe(baseTime + 200);
     d = transition(d, { type: "reopen", id: task.id }, baseTime + 300);
     expect(d.tasks.at(-1).completedAt).toBeNull();
     const old = normalizeData({ tasks: [{ id: "old" }] }, baseTime);
-    expect(old.tasks[0]).toMatchObject({ tags: [], priority: "中", kind: "工作", createdAt: null });
+    expect(old.tasks[0]).toMatchObject({
+      tags: [],
+      priority: "中",
+      kind: "工作",
+      createdAt: null,
+    });
   });
   it("keeps break reminders waiting, then releases them on pause without stopping capture time", () => {
     let d = start(setup());
@@ -281,63 +321,125 @@ describe("distraction reminders and planning", () => {
 });
 
 it("stops timing for the completion dialog without counting an interruption", () => {
-  const d = transition(start(setup()), { type: "pause", silent: true }, baseTime+60000);
+  const d = transition(
+    start(setup()),
+    { type: "pause", silent: true },
+    baseTime + 60000,
+  );
   expect(d.pauses).toHaveLength(0);
   expect(d.timer.running).toBe(false);
-  expect(transition(d,{type:"complete",id:d.currentId},baseTime+90000).tasks[0].totalSec).toBe(60);
+  expect(
+    transition(d, { type: "complete", id: d.currentId }, baseTime + 90000)
+      .tasks[0].totalSec,
+  ).toBe(60);
 });
 
 describe("shared workspace options", () => {
   it("registers a new project and kind from the inbox, preserving both on promotion", () => {
     let data = setup();
-    const idea = {...createIdea("整理驗收清單","none","",data,baseTime),project:"帳務",kind:"驗收"};
-    data = transition(data,{type:"capture",idea},baseTime);
+    const idea = {
+      ...createIdea("整理驗收清單", "none", "", data, baseTime),
+      project: "帳務",
+      kind: "驗收",
+    };
+    data = transition(data, { type: "capture", idea }, baseTime);
     expect(data.projects).toContain("帳務");
     expect(data.kinds).toContain("驗收");
-    data = transition(data,{type:"promote",id:idea.id},baseTime);
-    expect(data.tasks.at(-1)).toMatchObject({project:"帳務",kind:"驗收"});
+    data = transition(data, { type: "promote", id: idea.id }, baseTime);
+    expect(data.tasks.at(-1)).toMatchObject({ project: "帳務", kind: "驗收" });
     expect(data.projects).not.toContain("來自 Idea");
-    data=transition(data,{type:"updateTask",id:data.currentId,patch:{project:"後台",kind:"維運"}},baseTime);
+    data = transition(
+      data,
+      {
+        type: "updateTask",
+        id: data.currentId,
+        patch: { project: "後台", kind: "維運" },
+      },
+      baseTime,
+    );
     expect(data.projects).toContain("後台");
     expect(data.kinds).toContain("維運");
   });
 });
 
-it("reassigns active references when managing a project or category and preserves original history",()=>{
-  let data=setup();
-  data=transition(data,{type:"addTask",title:"測試",project:"P",kind:"QA"},baseTime);
-  data={...data,documents:[{title:"案例",project:"P",kind:"測試案例"}],ideas:[{text:"草稿",project:"P",kind:"QA"}],history:[{date:"2025-01-21",tasks:[{project:"P"}]}]};
-  data=transition(data,{type:"renameProject",oldName:"P",name:"Q"},baseTime);
+it("reassigns active references when managing a project or category and preserves original history", () => {
+  let data = setup();
+  data = transition(
+    data,
+    { type: "addTask", title: "測試", project: "P", kind: "QA" },
+    baseTime,
+  );
+  data = {
+    ...data,
+    documents: [{ title: "案例", project: "P", kind: "測試案例" }],
+    ideas: [{ text: "草稿", project: "P", kind: "QA" }],
+    history: [{ date: "2025-01-21", tasks: [{ project: "P" }] }],
+  };
+  data = transition(
+    data,
+    { type: "renameProject", oldName: "P", name: "Q" },
+    baseTime,
+  );
   expect(data.documents[0].project).toBe("Q");
   expect(data.ideas[0].project).toBe("Q");
-  data=transition(data,{type:"renameKind",oldName:"QA",name:"品質"},baseTime);
+  data = transition(
+    data,
+    { type: "renameKind", oldName: "QA", name: "品質" },
+    baseTime,
+  );
   expect(data.ideas[0].kind).toBe("品質");
   expect(data.tasks.at(-1).kind).toBe("品質");
-  data=transition(data,{type:"removeProject",name:"Q"},baseTime);
-  data=transition(data,{type:"removeKind",name:"品質"},baseTime);
-  expect(data.documents[0]).toMatchObject({project:"未分類",kind:"測試案例"});
-  expect(data.ideas[0]).toMatchObject({project:"未分類",kind:"工作"});
+  data = transition(data, { type: "removeProject", name: "Q" }, baseTime);
+  data = transition(data, { type: "removeKind", name: "品質" }, baseTime);
+  expect(data.documents[0]).toMatchObject({
+    project: "未分類",
+    kind: "測試案例",
+  });
+  expect(data.ideas[0]).toMatchObject({ project: "未分類", kind: "工作" });
   expect(data.history[0].tasks[0].project).toBe("P");
-  expect(transition(data,{type:"removeKind",name:"個人"},baseTime).kinds).toContain("個人");
+  expect(
+    transition(data, { type: "removeKind", name: "個人" }, baseTime).kinds,
+  ).toContain("個人");
 });
 
-it("keeps the current task while sorting, then picks the next ranked task and closes its cycle",()=>{
-  let data=start(setup());
-  const id=data.currentId;
-  data=transition(data,{type:"updateTask",id,patch:{cycle:{entries:[{stage:"review",at:baseTime,focusSec:0}]}}},baseTime);
-  data=transition(data,{type:"addTask",title:"先處理",targetDate:"2025-01-01"},baseTime);
+it("keeps the current task while sorting, then picks the next ranked task and closes its cycle", () => {
+  let data = start(setup());
+  const id = data.currentId;
+  data = transition(
+    data,
+    {
+      type: "updateTask",
+      id,
+      patch: {
+        cycle: { entries: [{ stage: "review", at: baseTime, focusSec: 0 }] },
+      },
+    },
+    baseTime,
+  );
+  data = transition(
+    data,
+    { type: "addTask", title: "先處理", targetDate: "2025-01-01" },
+    baseTime,
+  );
   expect(data.currentId).toBe(id);
-  data=transition(data,{type:"complete",id},baseTime+60000);
+  data = transition(data, { type: "complete", id }, baseTime + 60000);
   expect(data.currentId).toBe(data.tasks.at(-1).id);
-  expect(data.tasks[0].cycle).toMatchObject({closedAt:baseTime+60000,entries:[{endFocusSec:60}]});
+  expect(data.tasks[0].cycle).toMatchObject({
+    closedAt: baseTime + 60000,
+    entries: [{ endFocusSec: 60 }],
+  });
   expect(data.timer.running).toBe(false);
 });
 
-it("swaps the two visible tasks without moving hidden records",()=>{
-  let data=setup();
-  data=transition(data,{type:"addTask",title:"第三件"},baseTime);
-  const [first,second,last]=data.tasks;
-  const moved=transition(data,{type:"moveTask",id:first.id,otherId:last.id},baseTime);
-  expect(moved.tasks).toEqual([last,second,first]);
+it("swaps the two visible tasks without moving hidden records", () => {
+  let data = setup();
+  data = transition(data, { type: "addTask", title: "第三件" }, baseTime);
+  const [first, second, last] = data.tasks;
+  const moved = transition(
+    data,
+    { type: "moveTask", id: first.id, otherId: last.id },
+    baseTime,
+  );
+  expect(moved.tasks).toEqual([last, second, first]);
   expect(moved.currentId).toBe(first.id);
 });

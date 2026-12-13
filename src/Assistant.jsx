@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { buildReport, planSteps } from "./reports.js";
-import {focusAt, moveCycle} from "./cycle.js";
-import {newId,liveFocusSeconds} from "./model.js";
+import { focusAt, moveCycle } from "./cycle.js";
+import { newId, liveFocusSeconds } from "./model.js";
 import "./assistant.css";
 
 async function request(path, body) {
@@ -161,8 +161,10 @@ function SessionPicker({ session, setSession }) {
 
 export function Planner({ data, send, idea, task, onClose }) {
   const title = task?.title || idea?.text;
-  const planning=task?.cycle?.closedAt==null && task?.cycle?.entries.at(-1)?.stage==="plan";
-  const [advance,setAdvance]=useState(true);
+  const planning =
+    task?.cycle?.closedAt == null &&
+    task?.cycle?.entries.at(-1)?.stage === "plan";
+  const [advance, setAdvance] = useState(true);
   const [draft, setDraft] = useState("");
   const [session, setSession] = useState(
     task?.session || idea?.session || null,
@@ -181,14 +183,27 @@ export function Planner({ data, send, idea, task, onClose }) {
     ];
     const steps = planSteps(draft);
     if (task) {
-      const at=Date.now();
-      const review=planning && advance && steps.length ? {
-        cycle:moveCycle(task.cycle,"review",at,focusAt(data,task.id,liveFocusSeconds(data,at)))
-      }:{};
+      const at = Date.now();
+      const review =
+        planning && advance && steps.length
+          ? {
+              cycle: moveCycle(
+                task.cycle,
+                "review",
+                at,
+                focusAt(data, task.id, liveFocusSeconds(data, at)),
+              ),
+            }
+          : {};
       send({
         type: "updateTask",
         id: task.id,
-        patch: { ...review, session, artifacts, steps: [...(task.steps || []), ...steps] },
+        patch: {
+          ...review,
+          session,
+          artifacts,
+          steps: [...(task.steps || []), ...steps],
+        },
       });
     } else {
       send({
@@ -236,7 +251,16 @@ export function Planner({ data, send, idea, task, onClose }) {
         />
       </label>
       <SessionPicker session={session} setSession={setSession} />
-      {planning && <label className="checkbox-line"><input type="checkbox" checked={advance} onChange={e=>setAdvance(e.target.checked)}/>儲存新步驟後進入「審查計畫」</label>}
+      {planning && (
+        <label className="checkbox-line">
+          <input
+            type="checkbox"
+            checked={advance}
+            onChange={(e) => setAdvance(e.target.checked)}
+          />
+          儲存新步驟後進入「審查計畫」
+        </label>
+      )}
       <button type="button" className="primary" onClick={save}>
         {task ? "儲存計畫" : "建立任務與步驟"}
       </button>
@@ -251,14 +275,23 @@ function ReportDraft({ data, now, period, send }) {
   const [analysis, setAnalysis] = useState("");
   const [message, setMessage] = useState("");
   const full = [draft, analysis].filter(Boolean).join("\n\n");
-  const [savedCopy,setSavedCopy]=useState("");
-  function saveDocument(){
-    const at=Date.now();
-    const label=period==="day"?"日報":"週報";
-    const item={id:newId(),title:date+" 工作"+label,body:full,project:"未分類",tags:[label],kind:"工作報表",createdAt:at,updatedAt:at};
-    send({type:"patch",patch:{documents:[item,...data.documents]}});
+  const [savedCopy, setSavedCopy] = useState("");
+  function saveDocument() {
+    const at = Date.now();
+    const label = period === "day" ? "日報" : "週報";
+    const item = {
+      id: newId(),
+      title: date + " 工作" + label,
+      body: full,
+      project: "未分類",
+      tags: [label],
+      kind: "工作報表",
+      createdAt: at,
+      updatedAt: at,
+    };
+    send({ type: "patch", patch: { documents: [item, ...data.documents] } });
     setSavedCopy(full);
-    setMessage("已加入文件庫，可用 #"+label+" 尋找。");
+    setMessage("已加入文件庫，可用 #" + label + " 尋找。");
   }
   async function copy() {
     try {
@@ -321,7 +354,13 @@ function ReportDraft({ data, now, period, send }) {
         </label>
       )}
       <div className="ai-actions">
-        <button className="primary" disabled={!full.trim()||savedCopy===full} onClick={saveDocument}>存入文件庫</button>
+        <button
+          className="primary"
+          disabled={!full.trim() || savedCopy === full}
+          onClick={saveDocument}
+        >
+          存入文件庫
+        </button>
         <button className="secondary" disabled={!full.trim()} onClick={copy}>
           複製報表
         </button>
@@ -360,7 +399,13 @@ export function Reports({ data, now, send }) {
       <p className="muted">
         草稿依開啟時的紀錄產生。切換期間或離開前，請先存入文件庫、複製或下載以保留編輯。
       </p>
-      <ReportDraft send={send} key={period} data={data} now={now} period={period} />
+      <ReportDraft
+        send={send}
+        key={period}
+        data={data}
+        now={now}
+        period={period}
+      />
     </main>
   );
 }

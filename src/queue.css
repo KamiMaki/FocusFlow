@@ -98,10 +98,10 @@
 
 @container (min-width: 365px) {
   .queue-filters {
-    grid-template-columns:minmax(94px,1fr) auto minmax(138px,1.4fr);
+    grid-template-columns: minmax(94px, 1fr) auto minmax(138px, 1.4fr);
   }
   .queue-filters input {
-    grid-column:auto;
+    grid-column: auto;
   }
   .queue-filters select:only-of-type {
     grid-column: 1/3;

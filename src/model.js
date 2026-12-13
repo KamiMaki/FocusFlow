@@ -1,6 +1,6 @@
 import { todayKey, nowHM, applyRollover } from "./logic.js";
-import { finishCycle,focusAt } from "./cycle.js";
-import {orderedTasks} from "./ordering.js";
+import { finishCycle, focusAt } from "./cycle.js";
+import { orderedTasks } from "./ordering.js";
 import { defaultData } from "./seed.js";
 
 export const DEFAULT_SETTINGS = {
@@ -27,14 +27,14 @@ export const newId = () =>
   globalThis.crypto?.randomUUID?.() ||
   `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-export const DEFAULT_KINDS = ["工作","個人","溝通"];
+export const DEFAULT_KINDS = ["工作", "個人", "溝通"];
 
 function registerOptions(data, item) {
   const result = {};
   if (item.project && !data.projects.includes(item.project))
-    result.projects = [...data.projects,item.project];
+    result.projects = [...data.projects, item.project];
   if (item.kind && !data.kinds.includes(item.kind))
-    result.kinds = [...data.kinds,item.kind];
+    result.kinds = [...data.kinds, item.kind];
   return result;
 }
 
@@ -86,14 +86,21 @@ export function normalizeData(raw, now = Date.now()) {
     ...planningFields(idea),
   }));
   data.documents = raw.documents || [];
-  data.kinds = [...new Set([...DEFAULT_KINDS,...(raw.kinds || []),...data.tasks.map(t=>t.kind),...data.ideas.map(i=>i.kind)])].filter(Boolean);
+  data.kinds = [
+    ...new Set([
+      ...DEFAULT_KINDS,
+      ...(raw.kinds || []),
+      ...data.tasks.map((t) => t.kind),
+      ...data.ideas.map((i) => i.kind),
+    ]),
+  ].filter(Boolean);
   data.projects = [
     ...new Set([
       "未分類",
       ...(raw.projects || []),
       ...data.tasks.map((t) => t.project),
-      ...data.ideas.map(i=>i.project),
-      ...data.documents.map(d=>d.project),
+      ...data.ideas.map((i) => i.project),
+      ...data.documents.map((d) => d.project),
     ]),
   ].filter(Boolean);
   if (!data.tasks.some((t) => t.id === data.currentId && !t.done))
@@ -215,7 +222,8 @@ function dueItems(items, now) {
   const today = todayKey(new Date(now));
   return items.filter((item) => {
     if (item.done || item.dismissedAt != null) return false;
-    if (item.reminder === "break") return item.readyAt != null && item.readyAt <= now;
+    if (item.reminder === "break")
+      return item.readyAt != null && item.readyAt <= now;
     if (item.remindAt != null) return item.remindAt <= now;
     return item.targetDate && item.targetDate <= today;
   });
@@ -231,7 +239,11 @@ export function dueTasks(data, now = Date.now()) {
 
 function updateSchedule(item, patch) {
   const next = { ...item, ...patch };
-  if (["targetDate", "remindAt", "reminder", "readyAt"].some(key => next[key] !== item[key])) {
+  if (
+    ["targetDate", "remindAt", "reminder", "readyAt"].some(
+      (key) => next[key] !== item[key],
+    )
+  ) {
     next.notifiedAt = null;
     next.dismissedAt = null;
   }
@@ -389,7 +401,9 @@ export function transition(input, action, now = Date.now()) {
               ...t,
               done: true,
               completedAt: now,
-              ...(t.cycle?{cycle:finishCycle(t.cycle,now,focusAt(data,t.id,0))}:{}),
+              ...(t.cycle
+                ? { cycle: finishCycle(t.cycle, now, focusAt(data, t.id, 0)) }
+                : {}),
               summary: action.summary ?? t.summary,
               adjust: action.adjust ?? t.adjust,
             }
@@ -401,7 +415,7 @@ export function transition(input, action, now = Date.now()) {
         ...(wasCurrent
           ? {
               timer: emptyTimer(),
-              currentId: orderedTasks({...data,tasks}, now)[0]?.id ?? null,
+              currentId: orderedTasks({ ...data, tasks }, now)[0]?.id ?? null,
             }
           : {}),
       };
@@ -423,7 +437,7 @@ export function transition(input, action, now = Date.now()) {
         notifiedAt: null,
         sourceIdeaId: action.sourceIdeaId ?? null,
         session: action.session ?? null,
-          artifacts: action.artifacts ?? [],
+        artifacts: action.artifacts ?? [],
         id: newId(),
         title: action.title.trim(),
         project: action.project || "未分類",
@@ -435,7 +449,7 @@ export function transition(input, action, now = Date.now()) {
       };
       return {
         ...data,
-        ...registerOptions(data,task),
+        ...registerOptions(data, task),
         tasks: [...data.tasks, task],
         currentId: data.currentId ?? task.id,
       };
@@ -443,7 +457,7 @@ export function transition(input, action, now = Date.now()) {
     case "updateTask":
       return {
         ...data,
-        ...registerOptions(data,action.patch),
+        ...registerOptions(data, action.patch),
         tasks: data.tasks.map((t) =>
           t.id === action.id ? updateSchedule(t, action.patch) : t,
         ),
@@ -452,26 +466,37 @@ export function transition(input, action, now = Date.now()) {
     case "taskSnooze":
     case "taskNotified": {
       const ids = new Set(action.ids ?? [action.id]);
-      const patch = action.type === "taskDismiss"
-        ? { dismissedAt: now, remindAt: null, notifiedAt: null }
-        : action.type === "taskSnooze"
-          ? { dismissedAt: null, remindAt: now + 600000, notifiedAt: null }
-          : { notifiedAt: now };
+      const patch =
+        action.type === "taskDismiss"
+          ? { dismissedAt: now, remindAt: null, notifiedAt: null }
+          : action.type === "taskSnooze"
+            ? { dismissedAt: null, remindAt: now + 600000, notifiedAt: null }
+            : { notifiedAt: now };
       return {
         ...data,
-        tasks: data.tasks.map((task) => ids.has(task.id) ? { ...task, ...patch } : task),
+        tasks: data.tasks.map((task) =>
+          ids.has(task.id) ? { ...task, ...patch } : task,
+        ),
       };
     }
     case "moveTask": {
       const tasks = [...data.tasks];
       const from = tasks.findIndex((t) => t.id === action.id);
-      const to = action.otherId != null ? tasks.findIndex(t=>t.id===action.otherId) : from + action.direction;
-      if (from < 0 || !Number.isInteger(to) || to < 0 || to >= tasks.length) return data;
+      const to =
+        action.otherId != null
+          ? tasks.findIndex((t) => t.id === action.otherId)
+          : from + action.direction;
+      if (from < 0 || !Number.isInteger(to) || to < 0 || to >= tasks.length)
+        return data;
       [tasks[from], tasks[to]] = [tasks[to], tasks[from]];
       return { ...data, tasks };
     }
     case "capture":
-      return { ...data, ...registerOptions(data, action.idea), ideas: [action.idea, ...data.ideas] };
+      return {
+        ...data,
+        ...registerOptions(data, action.idea),
+        ideas: [action.idea, ...data.ideas],
+      };
     case "ideaDone":
       return {
         ...data,
@@ -519,7 +544,7 @@ export function transition(input, action, now = Date.now()) {
       const patch = action.patch ?? action;
       return {
         ...data,
-        ...registerOptions(data,patch),
+        ...registerOptions(data, patch),
         ideas: data.ideas.map((i) =>
           i.id === action.id
             ? updateSchedule(i, {
@@ -553,7 +578,7 @@ export function transition(input, action, now = Date.now()) {
           sourceIdeaId: idea.id,
           steps: action.steps ?? idea.steps,
           session: action.session ?? idea.session,
-            artifacts: action.artifacts ?? idea.artifacts,
+          artifacts: action.artifacts ?? idea.artifacts,
         },
         now,
       );
@@ -568,24 +593,38 @@ export function transition(input, action, now = Date.now()) {
     case "removeProject":
     case "renameKind":
     case "removeKind": {
-      const project=action.type.endsWith("Project");
-      const field=project?"project":"kind";
-      const list=project?"projects":"kinds";
-      const removing=action.type.startsWith("remove");
-      const old=removing?action.name:action.oldName;
-      const name=removing?(project?"未分類":"工作"):action.name.trim();
-      if(!data[list].includes(old) || (project?old==="未分類":DEFAULT_KINDS.includes(old)) ||
-        !name || (!removing && data[list].includes(name))) return data;
-      const update=item=>item[field]===old?{...item,[field]:name}:item;
+      const project = action.type.endsWith("Project");
+      const field = project ? "project" : "kind";
+      const list = project ? "projects" : "kinds";
+      const removing = action.type.startsWith("remove");
+      const old = removing ? action.name : action.oldName;
+      const name = removing
+        ? project
+          ? "未分類"
+          : "工作"
+        : action.name.trim();
+      if (
+        !data[list].includes(old) ||
+        (project ? old === "未分類" : DEFAULT_KINDS.includes(old)) ||
+        !name ||
+        (!removing && data[list].includes(name))
+      )
+        return data;
+      const update = (item) =>
+        item[field] === old ? { ...item, [field]: name } : item;
       return {
         ...data,
-        [list]:removing?data[list].filter(v=>v!==old):data[list].map(v=>v===old?name:v),
-        tasks:data.tasks.map(update),
-        ideas:data.ideas.map(update),
-        ...(project?{
-          documents:data.documents.map(update),
-          newTaskProj:data.newTaskProj===old?name:data.newTaskProj,
-        }:{}),
+        [list]: removing
+          ? data[list].filter((v) => v !== old)
+          : data[list].map((v) => (v === old ? name : v)),
+        tasks: data.tasks.map(update),
+        ideas: data.ideas.map(update),
+        ...(project
+          ? {
+              documents: data.documents.map(update),
+              newTaskProj: data.newTaskProj === old ? name : data.newTaskProj,
+            }
+          : {}),
       };
     }
     case "settings":
@@ -596,4 +635,3 @@ export function transition(input, action, now = Date.now()) {
       return data;
   }
 }
-
