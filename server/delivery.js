@@ -1,6 +1,7 @@
 import { sameOrigin, generateText } from "./opencode.js";
 import { inspect as inspectRepository } from "./review.js";
 import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
@@ -48,6 +49,10 @@ function networkRemote(remote) {
 function validateApproval(body, current) {
   const { head, branch, remote, approved } = body;
   const { units, tests } = current.report;
+  const digest = createHash("sha256")
+    .update(JSON.stringify(current.report))
+    .digest("hex");
+  if (body.reportDigest !== digest) fail(409, "報告已變更，請重新檢視並確認。");
   if (
     !current.clean ||
     head !== current.head ||

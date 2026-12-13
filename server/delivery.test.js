@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { afterEach, beforeEach, it, expect, vi } from "vitest";
 import { deliveryAPI } from "./delivery.js";
@@ -20,6 +21,9 @@ const review = {
   },
 };
 const body = {
+  reportDigest: createHash("sha256")
+    .update(JSON.stringify(review.report))
+    .digest("hex"),
   repo: "C:/work/service",
   taskId: "ff-124",
   model: "team/code",
@@ -30,6 +34,16 @@ const body = {
   approved: [first, head],
 };
 const command = "git push origin " + head + ":refs/heads/" + branch;
+it("requires renewed approval if the report changed after requesting a command", async () => {
+  inspect
+    .mockResolvedValueOnce(review)
+    .mockResolvedValueOnce({
+      ...review,
+      report: { ...review.report, why: "changed" },
+    });
+  expect((await post()).status).toBe(409);
+  expect(git.mock.calls.some(([, args]) => args[0] === "push")).toBe(false);
+});
 const inspect = vi.fn(),
   git = vi.fn(),
   generate = vi.fn();
