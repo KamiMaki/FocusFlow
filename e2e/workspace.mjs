@@ -30,8 +30,25 @@ try {
     }),
   );
   await page.goto(server.resolvedUrls.local[0]);
+  await page.getByLabel("快速收件").waitFor();
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
+  await page.keyboard.press("Control+k");
+  await page.getByRole("dialog").waitFor();
+  assert.equal(
+    await page.evaluate(() =>
+      document.activeElement.getAttribute("aria-label"),
+    ),
+    "工作區搜尋",
+  );
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+Shift+k");
+  await page.getByRole("dialog").waitFor();
+  assert.equal(
+    await page.evaluate(() => document.activeElement.tagName),
+    "TEXTAREA",
+  );
+  await page.keyboard.press("Escape");
   await click("文件庫");
   await click("新增文件");
   await page.getByLabel("文件標題").fill("付款測試");

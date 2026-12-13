@@ -35,6 +35,12 @@ function Modal({ title, children, onClose, wide = false }) {
     const dialog = ref.current;
     const previous = document.activeElement;
     dialog.showModal();
+    // React autofocus runs before the native dialog becomes focusable.
+    dialog
+      .querySelector(
+        'input[type="search"], form input:not([type]), form textarea, .ai-stack textarea',
+      )
+      ?.focus({ preventScroll: true });
     const cancel = (e) => {
       e.preventDefault();
       closeRef.current();
@@ -1152,6 +1158,7 @@ export default function App() {
       </div>
       {modal && (
         <Modal
+          key={modal.type}
           title={
             {
               search: "搜尋工作區",
