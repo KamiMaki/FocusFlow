@@ -4,7 +4,7 @@ import { focusAt, moveCycle } from "./cycle.js";
 import { newId, liveFocusSeconds } from "./model.js";
 import "./assistant.css";
 
-async function request(path, body) {
+export async function request(path, body) {
   const response = await fetch(
     "/api/opencode/" + path,
     body
@@ -16,7 +16,10 @@ async function request(path, body) {
       : { cache: "no-store" },
   );
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "請確認 OpenCode 已啟用。");
+  if (!response.ok)
+    throw Object.assign(new Error(result.error || "請確認 OpenCode 已啟用。"), {
+      status: response.status,
+    });
   return result;
 }
 
@@ -54,6 +57,29 @@ function RequestButton({ path, body, onResult, children, disabled }) {
         </p>
       )}
     </div>
+  );
+}
+
+export function Connections() {
+  const [result, setResult] = useState(null);
+  return (
+    <section className="connection-check">
+      <div>
+        <b>開發工具</b>
+        <RequestButton path="connections" onResult={setResult}>
+          測試本機連線
+        </RequestButton>
+      </div>
+      <small>OpenCode CLI 與 OpenChamber · 127.0.0.1:5678</small>
+      <div role="status">
+        {result &&
+          [result.opencode, result.openchamber].map((item, i) => (
+            <p key={i} data-ready={item.ok}>
+              {item.message}
+            </p>
+          ))}
+      </div>
+    </section>
   );
 }
 

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ModelSettings } from "./Assistant.jsx";
+import { ModelSettings, Connections } from "./Assistant.jsx";
 import { DEFAULT_KINDS } from "./model.js";
 
 export function ProjectManager({ data, send }) {
@@ -167,6 +167,7 @@ export function Settings({ data, send, notice }) {
   const update = (patch) => send({ type: "settings", patch });
   return (
     <div className="settings-content">
+      <Connections />
       <ModelSettings data={data} send={send} />
       <Backup data={data} />
       <div className="form-grid">
