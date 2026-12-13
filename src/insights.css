@@ -1,0 +1,46 @@
+.insight-panel {
+  margin: 12px 0 16px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 15px;
+  color: var(--text);
+}
+.insight-panel summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.insight-panel summary span {
+  margin-left: 8px;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.insight-panel p {
+  margin: 10px 0;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.insight-options {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin: 16px 0;
+  flex-wrap: wrap;
+}
+.insight-panel > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.insight-options label {
+  max-width: 310px;
+}
+.insight-panel input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
