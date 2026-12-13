@@ -746,6 +746,16 @@ export default function App() {
                       <span className="project-label">
                         {current.project} · {current.estimateMin} 分鐘
                         {current.targetDate && " · 目標 " + current.targetDate}
+                        <button
+                          className="ff-edit"
+                          title="編輯目前任務"
+                          aria-label={"編輯 " + current.title}
+                          onClick={() =>
+                            setModal({ type: "editTask", id: current.id })
+                          }
+                        >
+                          <Icon name="edit" size={15} />
+                        </button>
                       </span>
                     )}
                   </div>
@@ -908,18 +918,9 @@ export default function App() {
                   </div>
                 )}
               </section>
-              {current && !isBreak && (
+              {current && !isBreak && (current.cycle || focusMode) && (
                 <div className="work-tools">
                   <Cycle data={data} send={send} now={now} task={current} />
-                  {!focusMode && !current.cycle && (
-                    <button
-                      className="text-button"
-                      onClick={() => navigate("library", current.project)}
-                    >
-                      <Icon name="note" size={16} />
-                      本專案文件
-                    </button>
-                  )}
                 </div>
               )}
               {current && !focusMode && (
@@ -945,6 +946,18 @@ export default function App() {
                     <Icon name="code" size={16} />
                     開啟驗收
                   </button>
+                  {!current.cycle && (
+                    <>
+                      <Cycle data={data} send={send} now={now} task={current} />
+                      <button
+                        className="text-button"
+                        onClick={() => navigate("library", current.project)}
+                      >
+                        <Icon name="note" size={16} />
+                        本專案文件
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
               {isFocusing &&

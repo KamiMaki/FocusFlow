@@ -118,6 +118,10 @@ try {
   await page.getByLabel("專案篩選").selectOption("");
   const waiting = page.getByRole("region", { name: "等待 AI" });
   assert.equal(await waiting.locator("article").count(), 2);
+  assert.equal(await page.locator(".queue .entry").count(), 3);
+  await click("全部待辦");
+  assert.equal(await page.locator(".queue .entry").count(), 6);
+  await click("接下來");
   await shot("parallel");
   await click("開始專注");
   await waiting.getByRole("button", { name: "開始審查" }).first().click();

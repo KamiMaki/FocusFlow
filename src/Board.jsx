@@ -55,9 +55,9 @@ function Group({ openStudio, items, label, current, today, setModal }) {
             {task.title}
           </button>
           <div className="board-meta">
-            {task.cycle?.closedAt == null && cycleLabel(task.cycle) && (
-              <span>{cycleLabel(task.cycle)}</span>
-            )}
+            {task.cycle?.closedAt == null &&
+              task.cycle?.entries?.at(-1)?.stage !== "ready" &&
+              cycleLabel(task.cycle) && <span>{cycleLabel(task.cycle)}</span>}
             {task.cycle?.deliveredAt != null && <span>已交付待結案</span>}
             {task.priority === "高" && <b>高優先</b>}
             {task.targetDate && (
@@ -70,13 +70,25 @@ function Group({ openStudio, items, label, current, today, setModal }) {
             )}
             <button
               className="text-button ff-board-review"
+              data-ready={!!task.reviewReady}
               onClick={() => openStudio(task, "review")}
             >
-              {task.review?.acceptedAt
-                ? "已驗收"
-                : task.reviewReady
-                  ? "待驗收"
-                  : "驗收"}
+              {task.delivery?.ci
+                ? "CI · " +
+                  ({
+                    pending: "等待",
+                    running: "執行中",
+                    failed: "失敗",
+                    succeeded: "通過",
+                    disabled: "未設定",
+                    canceled: "取消",
+                    partial: "部分成功",
+                  }[task.delivery.ci.state] || "待查")
+                : task.review?.acceptedAt
+                  ? "已驗收"
+                  : task.reviewReady
+                    ? "待驗收"
+                    : "驗收"}
             </button>
             <WorkItemButton task={task} setModal={setModal} />
           </div>

@@ -1,3 +1,5 @@
+import { hasReview, repoFor } from "./reviewFlow.js";
+import { isWaiting } from "./model.js";
 import React, { useState } from "react";
 import { orderedTasks } from "./ordering.js";
 import { cycleLabel } from "./cycle.js";
@@ -57,6 +59,7 @@ export function Queue({
   const [project, setProject] = useState(initialProject);
   const [inboxSort, setInboxSort] = useState("manual");
   const [pending, setPending] = useState(null);
+  const [all, showAll] = useState(false);
   const [done, setDone] = useState(false);
   const ideas = tab === "ideas";
   const sort = ideas ? inboxSort : data.settings.taskSort || "smart";
@@ -71,8 +74,21 @@ export function Queue({
       ? orderedTasks({ tasks: records, settings: { taskSort: sort } }, now)
       : orderedTasks(data, now);
   const today = todayKey(new Date(now));
+  const upcoming =
+    !ideas &&
+    !all &&
+    !done &&
+    !query.trim() &&
+    !activeProject &&
+    sort !== "manual";
   const items = ordered.filter(
     (item) =>
+      (!upcoming ||
+        (item.id !== data.currentId &&
+          !isWaiting(item) &&
+          !(
+            hasReview(item) && repoFor(data, item) === item.reviewReady.repo
+          ))) &&
       (!activeProject || (item.project || "未分類") === activeProject) &&
       query
         .toLowerCase()
@@ -142,14 +158,28 @@ export function Queue({
       <div className="queue-options">
         <button
           className="text-button"
-          aria-pressed={!done}
+          aria-pressed={!done && !all}
           onClick={() => {
+            showAll(false);
             setDone(false);
             setPending(null);
           }}
         >
-          {ideas ? "待整理" : "待辦"}
+          {ideas ? "待整理" : "接下來"}
         </button>
+        {!ideas && (
+          <button
+            className="text-button"
+            aria-pressed={!done && all}
+            onClick={() => {
+              showAll(true);
+              setDone(false);
+              setPending(null);
+            }}
+          >
+            全部待辦
+          </button>
+        )}
         <button
           className="text-button"
           aria-pressed={done}
@@ -226,7 +256,9 @@ export function Queue({
                   ? "還沒有完成的紀錄"
                   : ideas
                     ? "把想到的事先放在這裡"
-                    : "目前沒有待辦任務"}
+                    : ordered.length
+                      ? "接下來沒有其他任務"
+                      : "目前沒有待辦任務"}
             </p>
             {query || activeProject ? (
               <button
@@ -241,7 +273,11 @@ export function Queue({
             ) : (
               !done && (
                 <button className="text-button" onClick={add}>
-                  {ideas ? "記下想法" : "加入第一件任務"}
+                  {ideas
+                    ? "記下想法"
+                    : ordered.length
+                      ? "新增待辦"
+                      : "加入第一件任務"}
                 </button>
               )
             )}
@@ -333,7 +369,7 @@ export function Queue({
                     <Icon name="code" size={16} />
                   </button>
                 )}
-                {!done && (
+                {!done && !active && (
                   <button
                     className="icon-button"
                     aria-label={"編輯 " + (item.title || item.text)}
