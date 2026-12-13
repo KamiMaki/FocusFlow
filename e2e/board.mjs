@@ -102,6 +102,8 @@ try {
   assert.match(await order.innerText(), /進行中.*1/s);
   await page.getByLabel("搜尋專案").fill("訂單");
   assert.equal(await cols.count(), 1);
+  await click("訂單服務 收合任務");
+  await click("進行中 1");
   await click("訂單服務 新增任務");
   await page.getByPlaceholder("例如：完成報告的第一段").fill("更新 API 文件");
   await page

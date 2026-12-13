@@ -315,7 +315,7 @@ export function Board({
                     aria-label={project + " 新增任務"}
                     title="新增任務"
                     onClick={() => {
-                      if (hidden) change("boardFolded", project);
+                      if (folded) change("boardFolded", project);
                       if (filtered) setView({ ...view, filter: "all" });
                       setModal({ type: "task", project });
                     }}

@@ -5,6 +5,7 @@
 - 修改 `src/model.js`、`src/model.test.js`，維護專案名稱對應的釘選和收折偏好。
 - 修改 `src/board.js`、`src/board.test.js`，計算可驗收項目和各狀態的任務數。
 - 修改 `src/Board.jsx`，新增 `src/board-view.css`，呈現篩選、展開、釘選、收折與返回狀態。
+- 修改 `e2e/board.mjs`，驗證收合專案、篩選進行中、新增任務之後的任務可見性。新增時要以儲存的 `folded` 判斷是否展開，因為篩選期間畫面上的 `hidden` 一律為假。
 
 ## 為什麼這樣做
 
