@@ -1,3 +1,4 @@
+import { AzureSettings } from "./Azure.jsx";
 import React, { useState } from "react";
 import { ModelSettings, Connections } from "./Assistant.jsx";
 import { DEFAULT_KINDS } from "./model.js";
@@ -169,6 +170,7 @@ export function Settings({ data, send, notice }) {
     <div className="settings-content">
       <Connections />
       <ModelSettings data={data} send={send} />
+      <AzureSettings data={data} send={send} />
       <Backup data={data} />
       <div className="form-grid">
         <label>

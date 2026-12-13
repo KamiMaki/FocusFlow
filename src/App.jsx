@@ -23,7 +23,8 @@ import { Search } from "./Search.jsx";
 import { Library } from "./Library.jsx";
 import { Cycle, CycleStats } from "./Cycle.jsx";
 
-import { Board } from "./Board.jsx";
+import { AzureDialog } from "./Azure.jsx";
+import { Board, WorkItemButton } from "./Board.jsx";
 import "./dashboard.css";
 import "./workspace.css";
 
@@ -245,6 +246,7 @@ export default function App() {
     window.scrollTo(0, 0);
   };
   const [focusMode, setFocusMode] = useState(false);
+  const [linkBusy, setLinkBusy] = useState(false);
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState("");
   const [captureDraft, setCaptureDraft] = useState("");
@@ -461,6 +463,7 @@ export default function App() {
   const dark = data.settings.theme === "dark";
   const completed = data.tasks.filter((t) => t.done);
   const close = () => {
+    if (linkBusy) return;
     setModal(null);
     setCopied(false);
   };
@@ -990,6 +993,7 @@ export default function App() {
                       <Icon name="spark" size={17} />
                       AI 規劃
                     </button>
+                    <WorkItemButton task={current} setModal={setModal} />
                   </div>
                   <form
                     className="inline-form"
@@ -1174,6 +1178,7 @@ export default function App() {
           key={modal.type}
           title={
             {
+              azure: "Azure DevOps 工作項目",
               search: "搜尋工作區",
               task: "新增任務",
               editTask: "編輯任務",
@@ -1194,6 +1199,13 @@ export default function App() {
           onClose={close}
           wide={["export", "prompt"].includes(modal.type)}
         >
+          {modal.type === "azure" && (
+            <AzureDialog
+              {...{ data, send }}
+              taskId={modal.taskId}
+              setBusy={setLinkBusy}
+            />
+          )}
           {modal.type === "search" && (
             <Search {...{ data, navigate, send, setModal }} onClose={close} />
           )}

@@ -120,3 +120,9 @@ body {
     }
   }
 }
+
+.next-step .panel-heading .work-item {
+  margin-left: 6px;
+  max-width: 37%;
+  overflow-wrap: anywhere;
+}
