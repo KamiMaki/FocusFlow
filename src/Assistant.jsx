@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { buildReport, planSteps } from "./reports.js";
 import {focusAt, moveCycle} from "./cycle.js";
-import {liveFocusSeconds} from "./model.js";
+import {newId,liveFocusSeconds} from "./model.js";
 import "./assistant.css";
 
 async function request(path, body) {
@@ -244,13 +244,22 @@ export function Planner({ data, send, idea, task, onClose }) {
   );
 }
 
-function ReportDraft({ data, now, period }) {
+function ReportDraft({ data, now, period, send }) {
   // Freeze the preview so that the live timer never overwrites edits.
   const [date] = useState(data.activeDate);
   const [draft, setDraft] = useState(() => buildReport(data, now, period));
   const [analysis, setAnalysis] = useState("");
   const [message, setMessage] = useState("");
   const full = [draft, analysis].filter(Boolean).join("\n\n");
+  const [savedCopy,setSavedCopy]=useState("");
+  function saveDocument(){
+    const at=Date.now();
+    const label=period==="day"?"日報":"週報";
+    const item={id:newId(),title:date+" 工作"+label,body:full,project:"未分類",tags:[label],kind:"工作報表",createdAt:at,updatedAt:at};
+    send({type:"patch",patch:{documents:[item,...data.documents]}});
+    setSavedCopy(full);
+    setMessage("已加入文件庫，可用 #"+label+" 尋找。");
+  }
   async function copy() {
     try {
       await navigator.clipboard.writeText(full);
@@ -312,7 +321,8 @@ function ReportDraft({ data, now, period }) {
         </label>
       )}
       <div className="ai-actions">
-        <button className="primary" disabled={!full.trim()} onClick={copy}>
+        <button className="primary" disabled={!full.trim()||savedCopy===full} onClick={saveDocument}>存入文件庫</button>
+        <button className="secondary" disabled={!full.trim()} onClick={copy}>
           複製報表
         </button>
         <button
@@ -330,7 +340,7 @@ function ReportDraft({ data, now, period }) {
   );
 }
 
-export function Reports({ data, now }) {
+export function Reports({ data, now, send }) {
   const [period, setPeriod] = useState("day");
   return (
     <main id="main-content" tabIndex={-1} className="panel ai-reports ai-stack">
@@ -348,9 +358,9 @@ export function Reports({ data, now }) {
         ))}
       </div>
       <p className="muted">
-        草稿依開啟時的紀錄產生。切換期間或離開前，請先複製或下載以保留編輯。
+        草稿依開啟時的紀錄產生。切換期間或離開前，請先存入文件庫、複製或下載以保留編輯。
       </p>
-      <ReportDraft key={period} data={data} now={now} period={period} />
+      <ReportDraft send={send} key={period} data={data} now={now} period={period} />
     </main>
   );
 }

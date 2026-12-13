@@ -17,6 +17,7 @@ const kinds = [
   "審查紀錄",
   "會議紀錄",
   "操作手冊",
+  "工作報表",
 ];
 const timestamp = new Intl.DateTimeFormat("zh-TW", {
   month: "numeric",

@@ -39,3 +39,16 @@ it("converts edited bullet lines to unchecked, timestamped steps", () => {
     { text: "驗收", done: false, time: "12:00" },
   ]);
 });
+
+it("clips AI wait to the report period and shows actual delivery status",()=>{
+  const start=new Date(2026,11,12).getTime();
+  const cycle={entries:[
+    {stage:"waiting",at:start-60000,until:start+120000},
+    {stage:"code",at:start+120000,until:start+180000},
+    {stage:"push",at:start+180000,until:start+240000}
+  ],closedAt:start+240000,deliveredAt:start+240000};
+  const record={...data,tasks:[{...item,cycle}]};
+  expect(buildReport(record,now,"day")).toContain("等待 AI 02:00");
+  expect(buildReport(record,now,"week")).toContain("等待 AI 03:00");
+  expect(buildReport(record,now,"day")).toContain("已交付");
+});

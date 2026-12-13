@@ -1,9 +1,15 @@
 import { computeToday, fmtTime, nowHM, todayKey } from "./logic.js";
 import { liveFocusSeconds } from "./model.js";
 
-function taskLine(task) {
+import {cycleLabel} from "./cycle.js";
+
+function taskLine(task,from,now) {
+  const wait = task.cycle?.entries.filter(e=>e.stage==="waiting").reduce((total,e)=>
+    total+Math.max(0,Math.min(e.until??now,now)-Math.max(e.at,from)),0) || 0;
   const next = task.steps?.find((s) => !s.done);
   const details = [
+    task.cycle && cycleLabel(task.cycle),
+    wait>0 && "等待 AI "+fmtTime(wait/1000),
     task.done ? task.summary : next && "下一步 " + next.text,
     task.adjust && "待調整 " + task.adjust,
     !task.done && task.targetDate && "目標 " + task.targetDate,
@@ -18,6 +24,8 @@ export function buildReport(data, now, period) {
   const monday = new Date(now);
   monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
   const start = week ? todayKey(monday) : end;
+  const from=new Date(start+"T00:00:00").getTime();
+  const line=t=>taskLine(t,from,now);
   const days = [
     ...data.history.filter((d) => d.date >= start && d.date < end)
       .sort((a, b) => a.date.localeCompare(b.date)),
@@ -42,10 +50,10 @@ export function buildReport(data, now, period) {
     `專注 ${fmtTime(seconds)} · 完成 ${done.length} 件 · 中斷 ${pauses.length} 次`,
     "",
     "## 已完成",
-    ...(done.length ? done.map(taskLine) : ["- 無"]),
+    ...(done.length ? done.map(line) : ["- 無"]),
     "",
     "## 待跟進",
-    ...(open.length ? open.map(taskLine) : ["- 無"]),
+    ...(open.length ? open.map(line) : ["- 無"]),
     "",
     "## 中斷原因",
     ...(pauses.length ? pauses.map((p) => "- " + p.reason) : ["- 無"]),
