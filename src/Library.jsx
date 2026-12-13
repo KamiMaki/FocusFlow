@@ -296,11 +296,11 @@ function Editor({ doc, projects, model, update, saveStatus, archive }) {
   );
 }
 
-export function Library({ data, send, saveStatus }) {
+export function Library({ data, send, saveStatus, initialProject = "" }) {
   const docs = data.documents || [];
   const [id, select] = useState(null);
   const [query, search] = useState("");
-  const [project, filterProject] = useState("");
+  const [project, filterProject] = useState(initialProject);
   const [kind, filterKind] = useState("");
   const [archived, showArchive] = useState(false);
   const matches = useMemo(

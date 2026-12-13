@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { orderedTasks } from "./ordering.js";
+import { cycleLabel } from "./cycle.js";
 import { todayKey } from "./logic.js";
 import "./queue.css";
 import { Icon } from "./Icon.jsx";
@@ -8,6 +9,7 @@ import { dueIdeas, dueTasks } from "./model.js";
 export function Metadata({ item, today }) {
   return (
     <span className="meta">
+      {item.cycle && <span>{cycleLabel(item.cycle)}</span>}
       {item.kind && item.kind !== "工作" && <span>{item.kind}</span>}
       {item.priority && item.priority !== "中" && (
         <span className="priority">{item.priority}優先</span>
@@ -248,7 +250,13 @@ export function Queue({ data, send, setModal, tab, setTab, now, quiet }) {
               <div className="entry-line">
                 <button
                   className="task-select"
-                  title={done ? "查看紀錄" : ideas || active ? "編輯" : "切換到這項任務"}
+                  title={
+                    done
+                      ? "查看紀錄"
+                      : ideas || active
+                        ? "編輯"
+                        : "切換到這項任務"
+                  }
                   aria-pressed={active}
                   onClick={() =>
                     done

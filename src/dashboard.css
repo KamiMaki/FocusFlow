@@ -607,3 +607,304 @@
   font-size: 14px;
   overflow-wrap: anywhere;
 }
+
+/* Desktop workspace: keep the next action and the pending queue in view. */
+.spotlight {
+  overflow: hidden;
+}
+.spotlight .focus-card {
+  border: 0;
+}
+.next-action,
+.do-next,
+.steps-finished,
+.work-tools,
+.work-tools .text-button,
+.project-files,
+.next-action .text-button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.next-action {
+  min-height: 57px;
+  padding: 8px 24px;
+  justify-content: space-between;
+}
+.do-next {
+  border: 0;
+  background: none;
+  min-width: 0;
+  padding: 7px 0;
+  text-align: left;
+}
+.do-next span,
+.steps-finished,
+.next-action .text-button,
+.do-next svg {
+  color: var(--accent);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.do-next:hover svg {
+  fill: var(--selected);
+}
+.do-next strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+}
+.action-time {
+  color: var(--muted);
+  font-size: 13px;
+  flex: none;
+}
+.work-tools {
+  justify-content: space-between;
+}
+.work-tools .cycle-track {
+  width: 100%;
+}
+.work-tools .text-button,
+.project-files {
+  font-size: 14px;
+}
+.project-files {
+  color: var(--accent);
+  margin-top: 6px;
+}
+.project-row .muted {
+  white-space: nowrap;
+  font-size: 13px;
+  padding-inline: 6px;
+}
+.header-capture {
+  background: var(--selected);
+  color: var(--accent);
+  border-color: transparent;
+  font-size: 14px;
+  min-height: 36px;
+  padding: 6px 12px;
+  white-space: nowrap;
+}
+@media (min-width: 791px) {
+  .app-shell {
+    max-width: 1410px;
+    padding-inline: clamp(24px, 4vw, 64px);
+  }
+  .app-header {
+    gap: clamp(20px, 3.2vw, 55px);
+    min-height: 70px;
+  }
+  .main-nav {
+    gap: clamp(10px, 1.55vw, 25px);
+  }
+  .main-nav button,
+  .brand,
+  .header-timer {
+    white-space: nowrap;
+  }
+  .workspace-heading {
+    padding: 21px 0 18px;
+  }
+  .workspace-heading h1 {
+    font-size: 25px;
+  }
+  .workspace:not(.focus-only) {
+    grid-template-columns: minmax(0, 1.4fr) minmax(360px, 1fr);
+  }
+  .workspace:not(.focus-only) .focus-column {
+    gap: 14px;
+  }
+  .workspace:not(.focus-only) .focus-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "head head" "title title" "timer actions" "progress progress";
+    align-items: center;
+    gap: 12px;
+    padding: 20px 28px 23px;
+    min-height: 264px;
+    background: var(--sky);
+  }
+  .workspace:not(.focus-only) .lake {
+    z-index: -2;
+  }
+  .workspace:not(.focus-only) .focus-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      98deg,
+      color-mix(in srgb, var(--sky) 84%, transparent),
+      transparent 72%
+    );
+    pointer-events: none;
+  }
+  .focus-card-top {
+    grid-area: head;
+  }
+  .workspace:not(.focus-only) .focus-title {
+    grid-area: title;
+    text-align: left;
+    margin: 0;
+    width: 73%;
+  }
+  .workspace:not(.focus-only) .focus-title h2 {
+    font-size: clamp(21px, 1.95vw, 30px);
+    font-weight: 650;
+    line-height: 1.45;
+    margin: 0 0 6px;
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .workspace:not(.focus-only) .timer-area {
+    grid-area: timer;
+    text-align: left;
+    padding: 0;
+  }
+  .workspace:not(.focus-only) .timer {
+    font-size: clamp(42px, 4.3vw, 63px);
+    line-height: 1.2;
+    letter-spacing: -0.035em;
+  }
+  .workspace:not(.focus-only) .timer-message {
+    font-size: 23px;
+  }
+  .workspace:not(.focus-only) .timer-actions {
+    grid-area: actions;
+    gap: 10px;
+    justify-content: flex-start;
+  }
+  .workspace:not(.focus-only) .timer-actions button {
+    min-height: 42px;
+    padding: 9px 18px;
+    white-space: nowrap;
+  }
+  .workspace:not(.focus-only) .focus-progress {
+    grid-area: progress;
+    margin: 0;
+    width: 100%;
+    opacity: 0.88;
+  }
+  .workspace:not(.focus-only) .focus-empty {
+    grid-column: 1/-1;
+    text-align: left;
+    padding: 0;
+  }
+  .workspace:not(.focus-only) .focus-empty p {
+    margin-bottom: 12px;
+  }
+  .workspace:not(.focus-only) .focus-card::after {
+    top: 37%;
+  }
+  .workspace:not(.focus-only) .focus-card.end-round {
+    grid-template-areas: "head head" "title title" "timer timer" "actions actions";
+  }
+  .workspace:not(.focus-only) .focus-card.end-round .timer-area p {
+    margin: 5px 0;
+  }
+  .workspace:not(.focus-only) .timer-actions .text-button {
+    background: var(--surface);
+    color: var(--text);
+  }
+  .focus-only .focus-card {
+    justify-content: center;
+    gap: 12px;
+  }
+  .focus-only .focus-title h2 {
+    font-size: 28px;
+  }
+  .focus-only .timer-area {
+    padding: 18px 0;
+  }
+  .workspace .rail {
+    gap: 14px;
+  }
+  .queue .queue-list {
+    max-height: clamp(350px, 51vh, 760px);
+  }
+  .queue .entry {
+    padding-block: 3px;
+  }
+  .queue .entry-line .task-select {
+    gap: 10px;
+  }
+  .queue .task-copy strong {
+    font-size: 16px;
+    font-weight: 550;
+  }
+  .queue .entry.active .task-copy strong {
+    color: var(--accent);
+  }
+  .budget {
+    padding-block: 14px;
+  }
+  .next-step {
+    padding: 18px 22px;
+  }
+  .next-step .inline-form {
+    align-items: center;
+    margin-top: 12px;
+  }
+  .next-step .inline-form input {
+    padding: 8px 12px;
+    font-size: 15px;
+  }
+}
+@media (min-width: 791px) and (max-width: 1180px) {
+  .app-header {
+    gap: 20px;
+  }
+  .main-nav button svg,
+  .header-capture span {
+    display: none;
+  }
+  .header-end {
+    gap: 3px;
+  }
+  .header-capture {
+    padding: 8px;
+  }
+  .workspace:not(.focus-only) .focus-card {
+    padding: 16px 20px;
+    grid-template-areas: "head head" "title title" "timer timer" "progress progress" "actions actions";
+    gap: 9px;
+  }
+  .workspace:not(.focus-only) .timer {
+    font-size: 45px;
+  }
+  .workspace:not(.focus-only) .timer-actions button {
+    font-size: 14px;
+    padding-inline: 13px;
+  }
+  .workspace:not(.focus-only) .focus-title {
+    width: 75%;
+  }
+}
+@media (max-width: 980px) {
+  .header-timer,
+  .header-capture span {
+    display: none;
+  }
+  .main-nav {
+    gap: 7px;
+  }
+  .main-nav button {
+    font-size: 14px;
+  }
+  .header-capture {
+    padding: 7px;
+  }
+  .next-action {
+    padding: 9px 14px;
+  }
+  .action-time {
+    display: none;
+  }
+}

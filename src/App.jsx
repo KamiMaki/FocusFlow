@@ -19,9 +19,9 @@ import { Queue, Metadata } from "./Queue.jsx";
 import { History, Artifacts, minutes } from "./History.jsx";
 import { ProjectManager, Settings, Backup } from "./Settings.jsx";
 import { Lake } from "./Lake.jsx";
-import {Library} from "./Library.jsx";
-import {Cycle,CycleStats} from "./Cycle.jsx";
-import {orderedTasks} from "./ordering.js";
+import { Library } from "./Library.jsx";
+import { Cycle, CycleStats } from "./Cycle.jsx";
+
 import "./dashboard.css";
 
 const isComposing = (e) =>
@@ -226,6 +226,12 @@ export default function App() {
   const [saveStatus, setSaveStatus] = useState("saved");
   const [now, setNow] = useState(Date.now());
   const [view, setView] = useState("today");
+  const [libraryProject, setLibraryProject] = useState("");
+  const navigate = (target, project = "") => {
+    setLibraryProject(project);
+    setView(target);
+    window.scrollTo(0, 0);
+  };
   const [focusMode, setFocusMode] = useState(false);
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState("");
@@ -415,6 +421,20 @@ export default function App() {
       </div>
     );
   const current = data.tasks.find((t) => t.id === data.currentId && !t.done);
+  const nextStep = current?.steps.find((s) => !s.done);
+  const toggleStep = (step) => {
+    send({
+      type: "updateTask",
+      id: current.id,
+      patch: {
+        steps: current.steps.map((s) =>
+          s === step
+            ? { ...s, done: !s.done, completedAt: s.done ? null : Date.now() }
+            : s,
+        ),
+      },
+    });
+  };
   const elapsed = timerElapsed(data, now);
   const live = liveFocusSeconds(data, now);
   const plan = planSummary(data, now);
@@ -495,7 +515,7 @@ export default function App() {
               key={id}
               className={view === id ? "selected" : ""}
               aria-current={view === id ? "page" : undefined}
-              onClick={() => setView(id)}
+              onClick={() => navigate(id)}
             >
               <Icon name={icon} size={17} />
               {name}
@@ -503,10 +523,21 @@ export default function App() {
           ))}
         </nav>
         <div className="header-end">
+          {" "}
+          <button
+            className="header-capture secondary"
+            title="快速記下 (Ctrl + Shift + K)"
+            aria-label="快速記下"
+            onClick={() => setModal({ type: "capture" })}
+            aria-keyshortcuts="Control+Shift+K Meta+Shift+K"
+          >
+            <Icon name="plus" size={18} />
+            <span>快速記下</span>
+          </button>
           {view !== "today" && isFocusing && (
             <button
               className="text-button header-timer"
-              onClick={() => setView("today")}
+              onClick={() => navigate("today")}
             >
               <Icon name="focus" size={16} />
               <span>專注中 {timerDisplay}</span>
@@ -574,7 +605,8 @@ export default function App() {
             </div>
             {!focusMode && (
               <span className="summary">
-                已專注 <b>{minutes(plan.spent * 60)}</b>　完成{" "}
+                待辦 <b>{data.tasks.length - completed.length} 件</b>　已專注{" "}
+                <b>{minutes(plan.spent * 60)}</b>　完成{" "}
                 <b>{completed.length} 件</b>
               </span>
             )}
@@ -605,187 +637,235 @@ export default function App() {
             className={`workspace ${focusMode ? "focus-only" : ""}`}
           >
             <section className="focus-column" aria-label="當前專注">
-              <div
-                className={`panel focus-card ${isBreak ? "break-card" : ""}`}
-              >
-                <Lake />
-                <div className="focus-card-top">
-                  <span className="eyebrow">
-                    <i />
-                    {isBreak
-                      ? "休息時間"
-                      : focusDone
-                        ? "完成一段專注"
-                        : breakDone
-                          ? "休息結束"
-                          : isFocusing
-                            ? "正在專注"
-                            : elapsed > 0
-                              ? "隨時可以繼續"
-                              : "目前任務"}
-                  </span>
-                  {!isBreak && !focusDone && !breakDone && (
-                    <div className="segmented" aria-label="計時模式">
-                      <button
-                        className={data.mode === "pomodoro" ? "selected" : ""}
-                        aria-pressed={data.mode === "pomodoro"}
-                        onClick={() => send({ type: "mode", mode: "pomodoro" })}
-                      >
-                        番茄鐘
-                      </button>
-                      <button
-                        className={data.mode === "stopwatch" ? "selected" : ""}
-                        aria-pressed={data.mode === "stopwatch"}
-                        onClick={() =>
-                          send({ type: "mode", mode: "stopwatch" })
-                        }
-                      >
-                        碼表
-                      </button>
-                    </div>
-                  )}
-                </div>
-                <div className="focus-title">
-                  <span className="project-label">
-                    {isBreak
-                      ? "暫時放下手上的事"
-                      : current?.project || "從一件事開始"}
-                  </span>
-                  <h2>
-                    {isBreak
-                      ? "走走、喝口水。"
-                      : current?.title || "想把注意力放在哪裡？"}
-                  </h2>
-                </div>
-                {!current && !isBreak ? (
-                  <div className="focus-empty">
-                    <p>加一件小任務，讓接下來的時間有個方向。</p>
-                    <button
-                      className="primary"
-                      onClick={() => setModal({ type: "task" })}
-                    >
-                      <Icon name="plus" size={18} />
-                      安排第一件事
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <div className="timer-area">
-                      <div
-                        className={`timer ${focusDone || breakDone ? "timer-message" : ""}`}
-                        role="timer"
-                        aria-label={
-                          focusDone || breakDone
-                            ? "計時已結束"
-                            : isBreak
-                              ? "休息剩餘時間"
-                              : "專注計時"
-                        }
-                      >
-                        {focusDone
-                          ? "辛苦了。"
+              <section className="panel spotlight">
+                <div
+                  className={`focus-card ${focusDone || breakDone ? "end-round" : ""} ${isBreak ? "break-card" : ""}`}
+                >
+                  <Lake />
+                  <div className="focus-card-top">
+                    <span className="eyebrow">
+                      <i />
+                      {isBreak
+                        ? "休息時間"
+                        : focusDone
+                          ? "完成一段專注"
                           : breakDone
-                            ? "準備好了嗎？"
-                            : timerDisplay}
-                      </div>
-                      {(focusDone || breakDone || isBreak) && (
-                        <p>
-                          {focusDone
-                            ? "這段時間已記下，休息後再繼續。"
-                            : breakDone
-                              ? "準備好再開始下一段。"
-                              : "休息不計入專注時間"}
-                        </p>
-                      )}
-                    </div>
-                    {(data.mode === "pomodoro" || isBreak) &&
-                      !focusDone &&
-                      !breakDone && (
-                        <progress
-                          className="focus-progress"
-                          aria-label={isBreak ? "休息進度" : "本段專注進度"}
-                          value={elapsed}
-                          max={data.timer.duration}
-                        />
-                      )}
-                    <div className="timer-actions">
-                      {isBreak ? (
-                        <>
-                          <button
-                            className="primary"
-                            onClick={() =>
-                              send({
-                                type: isRunning ? "pause" : "resumeBreak",
-                              })
-                            }
-                          >
-                            <Icon
-                              name={isRunning ? "pause" : "play"}
-                              size={18}
-                            />
-                            {isRunning ? "暫停休息" : "繼續休息"}
-                          </button>
-                          <button
-                            className="text-button"
-                            onClick={() => send({ type: "endBreak" })}
-                          >
-                            結束休息
-                          </button>
-                        </>
-                      ) : focusDone ? (
-                        <>
-                          <button
-                            className="primary"
-                            onClick={() => send({ type: "break" })}
-                          >
-                            <Icon name="cup" size={18} />
-                            休息 {data.settings.breakMinutes} 分鐘
-                          </button>
-                          <button className="secondary" onClick={start}>
-                            繼續專注
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            className="primary"
-                            onClick={isFocusing ? pause : start}
-                          >
-                            <Icon
-                              name={isFocusing ? "pause" : "play"}
-                              size={18}
-                            />
-                            {isFocusing
-                              ? "暫停一下"
+                            ? "休息結束"
+                            : isFocusing
+                              ? "正在專注"
                               : elapsed > 0
-                                ? "繼續專注"
-                                : "開始專注"}
-                          </button>
-                        </>
-                      )}
-                      {!isBreak && current && (
+                                ? "已暫停"
+                                : "目前任務"}
+                    </span>
+                    {!isBreak && !focusDone && !breakDone && (
+                      <div className="segmented" aria-label="計時模式">
                         <button
-                          className="secondary"
-                          onClick={() => {
-                            send({ type: "pause", silent: true });
-                            setModal({ type: "finish", id: current.id });
-                          }}
+                          className={data.mode === "pomodoro" ? "selected" : ""}
+                          aria-pressed={data.mode === "pomodoro"}
+                          onClick={() =>
+                            send({ type: "mode", mode: "pomodoro" })
+                          }
                         >
-                          <Icon name="check" size={18} />
-                          完成任務
+                          番茄鐘
                         </button>
-                      )}
-                    </div>
-                    {current && !isBreak && (
-                      <div className="focus-foot">
-                        <span>這件事已投入 {minutes(taskTotal(current))}</span>
-                        <span>預留 {current.estimateMin} 分</span>
+                        <button
+                          className={
+                            data.mode === "stopwatch" ? "selected" : ""
+                          }
+                          aria-pressed={data.mode === "stopwatch"}
+                          onClick={() =>
+                            send({ type: "mode", mode: "stopwatch" })
+                          }
+                        >
+                          碼表
+                        </button>
                       </div>
                     )}
-                  </>
+                  </div>
+                  <div className="focus-title">
+                    <h2 title={current?.title}>
+                      {isBreak
+                        ? "走走、喝口水。"
+                        : current?.title || "想把注意力放在哪裡？"}
+                    </h2>
+                    {current && !isBreak && (
+                      <span className="project-label">
+                        {current.project} · {current.estimateMin} 分鐘
+                        {current.targetDate && " · 目標 " + current.targetDate}
+                      </span>
+                    )}
+                  </div>
+                  {!current && !isBreak ? (
+                    <div className="focus-empty">
+                      <p>加一件小任務，讓接下來的時間有個方向。</p>
+                      <button
+                        className="primary"
+                        onClick={() => setModal({ type: "task" })}
+                      >
+                        <Icon name="plus" size={18} />
+                        安排第一件事
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="timer-area">
+                        <div
+                          className={`timer ${focusDone || breakDone ? "timer-message" : ""}`}
+                          role="timer"
+                          aria-label={
+                            focusDone || breakDone
+                              ? "計時已結束"
+                              : isBreak
+                                ? "休息剩餘時間"
+                                : "專注計時"
+                          }
+                        >
+                          {focusDone
+                            ? "辛苦了。"
+                            : breakDone
+                              ? "準備好了嗎？"
+                              : timerDisplay}
+                        </div>
+                        {(focusDone || breakDone || isBreak) && (
+                          <p>
+                            {focusDone
+                              ? "這段時間已記下，休息後再繼續。"
+                              : breakDone
+                                ? "準備好再開始下一段。"
+                                : "休息不計入專注時間"}
+                          </p>
+                        )}
+                      </div>
+                      {(data.mode === "pomodoro" || isBreak) &&
+                        !focusDone &&
+                        !breakDone && (
+                          <progress
+                            className="focus-progress"
+                            aria-label={isBreak ? "休息進度" : "本段專注進度"}
+                            value={elapsed}
+                            max={data.timer.duration}
+                          />
+                        )}
+                      <div className="timer-actions">
+                        {isBreak ? (
+                          <>
+                            <button
+                              className="primary"
+                              onClick={() =>
+                                send({
+                                  type: isRunning ? "pause" : "resumeBreak",
+                                })
+                              }
+                            >
+                              <Icon
+                                name={isRunning ? "pause" : "play"}
+                                size={18}
+                              />
+                              {isRunning ? "暫停休息" : "繼續休息"}
+                            </button>
+                            <button
+                              className="text-button"
+                              onClick={() => send({ type: "endBreak" })}
+                            >
+                              結束休息
+                            </button>
+                          </>
+                        ) : focusDone ? (
+                          <>
+                            <button
+                              className="primary"
+                              onClick={() => send({ type: "break" })}
+                            >
+                              <Icon name="cup" size={18} />
+                              休息 {data.settings.breakMinutes} 分鐘
+                            </button>
+                            <button className="secondary" onClick={start}>
+                              繼續專注
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              className="primary"
+                              onClick={isFocusing ? pause : start}
+                            >
+                              <Icon
+                                name={isFocusing ? "pause" : "play"}
+                                size={18}
+                              />
+                              {isFocusing
+                                ? "暫停一下"
+                                : elapsed > 0
+                                  ? "繼續專注"
+                                  : "開始專注"}
+                            </button>
+                          </>
+                        )}
+                        {!isBreak && current && (
+                          <button
+                            className="secondary"
+                            onClick={() => {
+                              send({ type: "pause", silent: true });
+                              setModal({ type: "finish", id: current.id });
+                            }}
+                          >
+                            <Icon name="check" size={18} />
+                            完成任務
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+                {current && !isBreak && (
+                  <div className="next-action">
+                    {nextStep ? (
+                      <button
+                        className="do-next"
+                        aria-label={"完成下一步 " + nextStep.text}
+                        title={"勾選完成 · " + nextStep.text}
+                        onClick={() => toggleStep(nextStep)}
+                      >
+                        <Icon name="circle" size={19} />
+                        <span>下一步</span>
+                        <strong>{nextStep.text}</strong>
+                      </button>
+                    ) : current.steps.length ? (
+                      <span className="steps-finished">
+                        <Icon name="check" size={18} />
+                        步驟已全數完成
+                      </span>
+                    ) : (
+                      <button
+                        className="text-button"
+                        onClick={() =>
+                          document.getElementById("step-input")?.focus()
+                        }
+                      >
+                        <Icon name="plus" size={17} />
+                        加入第一個步驟
+                      </button>
+                    )}
+                    <span className="action-time">
+                      今日投入 {minutes(taskTotal(current))}
+                    </span>
+                  </div>
                 )}
-              </div>
-              {current && !isBreak && <Cycle data={data} send={send} now={now} task={current}/>}
+              </section>
+              {current && !isBreak && (
+                <div className="work-tools">
+                  <Cycle data={data} send={send} now={now} task={current} />
+                  {!focusMode && !current.cycle && (
+                    <button
+                      className="text-button"
+                      onClick={() => navigate("library", current.project)}
+                    >
+                      <Icon name="note" size={16} />
+                      本專案文件
+                    </button>
+                  )}
+                </div>
+              )}
               {isFocusing &&
                 data.mode === "stopwatch" &&
                 elapsed >= 50 * 60 &&
@@ -850,7 +930,7 @@ export default function App() {
                   }}
                 />
                 {quick.trim() ? (
-                  <button className="primary">收進去</button>
+                  <button className="primary">存入收件匣</button>
                 ) : (
                   <kbd>Ctrl ⇧ K</kbd>
                 )}
@@ -909,6 +989,7 @@ export default function App() {
                     }}
                   >
                     <input
+                      id="step-input"
                       aria-label="新增下一步"
                       value={step}
                       onChange={(e) => setStep(e.target.value)}
@@ -927,29 +1008,22 @@ export default function App() {
                     </button>
                   </form>
                   <Artifacts task={current} />
+                  {!focusMode && current.cycle && (
+                    <button
+                      className="text-button project-files"
+                      onClick={() => navigate("library", current.project)}
+                    >
+                      <Icon name="note" size={16} />
+                      本專案文件
+                    </button>
+                  )}
                   {(current.steps || []).map((s, i) => (
                     <div className="step-row" key={i}>
                       <label>
                         <input
                           type="checkbox"
                           checked={!!s.done}
-                          onChange={() =>
-                            send({
-                              type: "updateTask",
-                              id: current.id,
-                              patch: {
-                                steps: current.steps.map((v, j) =>
-                                  i === j
-                                    ? {
-                                        ...v,
-                                        done: !v.done,
-                                        completedAt: v.done ? null : Date.now(),
-                                      }
-                                    : v,
-                                ),
-                              },
-                            })
-                          }
+                          onChange={() => toggleStep(s)}
                         />
                         <span>{s.text}</span>
                       </label>
@@ -1008,7 +1082,7 @@ export default function App() {
                 />
                 <section className="panel budget">
                   <div>
-                    <h2>今日投入</h2>
+                    <h2>今日專注目標</h2>
                     <button
                       className="text-button"
                       onClick={() => setModal({ type: "settings" })}
@@ -1030,12 +1104,6 @@ export default function App() {
           </main>
           {!focusMode && (
             <footer className="daily-footer">
-              <span>
-                今天已專注 <strong>{minutes(plan.spent * 60)}</strong>
-              </span>
-              <span>
-                完成 <strong>{completed.length}</strong> 件事
-              </span>
               <button
                 className="text-button"
                 onClick={() => setModal({ type: "export" })}
@@ -1053,22 +1121,18 @@ export default function App() {
           )}
         </>
       ) : view === "library" ? (
-        <Library {...{data,send,now,saveStatus}}/>
+        <Library
+          key={libraryProject}
+          initialProject={libraryProject}
+          {...{ data, send, now, saveStatus }}
+        />
       ) : view === "cycle" ? (
-        <CycleStats data={data} now={now}/>
+        <CycleStats data={data} now={now} />
       ) : view === "reports" ? (
         <Reports data={data} now={now} send={send} />
       ) : (
         <History data={data} now={now} />
       )}
-      <button
-        className="capture-fab"
-        onClick={() => setModal({ type: "capture" })}
-        aria-keyshortcuts="Control+Shift+K Meta+Shift+K"
-      >
-        <Icon name="plus" size={18} />
-        <span>快速記下</span>
-      </button>
       <div className={`toast ${toast ? "visible" : ""}`} role="status">
         {toast}
       </div>
@@ -1098,7 +1162,8 @@ export default function App() {
           {(modal.type === "task" || modal.type === "editTask") && (
             <TaskForm
               projects={data.projects}
-              kinds={data.kinds} initialProject={modal.project||data.newTaskProj}
+              kinds={data.kinds}
+              initialProject={modal.project || data.newTaskProj}
               task={data.tasks.find((t) => t.id === modal.id)}
               onClose={close}
               onSave={(values) => {
@@ -1112,7 +1177,8 @@ export default function App() {
             />
           )}
           {(modal.type === "capture" || modal.type === "schedule") && (
-            <CaptureForm initialProject={modal.project||"未分類"}
+            <CaptureForm
+              initialProject={modal.project || "未分類"}
               data={data}
               idea={data.ideas.find((i) => i.id === modal.id)}
               draft={captureDraft}
@@ -1145,7 +1211,11 @@ export default function App() {
                 onSave={(summary, adjust) => {
                   send({ type: "complete", id: modal.id, summary, adjust });
                   close();
-                  setToast("完成了一件事，留一點空間給自己。");
+                  setToast(
+                    dataRef.current.currentId
+                      ? "已完成，下一項任務已選好，準備好再開始。"
+                      : "待辦已全部完成。",
+                  );
                 }}
               />
             )}

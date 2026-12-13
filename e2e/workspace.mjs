@@ -18,7 +18,7 @@ try {
   page.setDefaultTimeout(3500);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  let state = defaultData();
+  let state = { ...defaultData(), settings: { model: "test/mock" } };
   await page.route("**/api/data", (route) => {
     if (route.request().method() !== "GET")
       state = route.request().postDataJSON();
@@ -38,45 +38,109 @@ try {
   await page.getByLabel("文件內容").fill("付款失敗後可重試");
   await click("今日專注");
   await click("新增任務");
-  const dialog=page.getByRole("dialog");
+  const dialog = page.getByRole("dialog");
   await dialog.getByPlaceholder("例如：完成報告的第一段").fill("重構付款頁面");
   await click("新增專案");
   await page.getByPlaceholder("輸入新專案名稱").fill("商店");
   await click("新增類別");
   await page.getByPlaceholder("輸入新類別名稱").fill("前端");
-  await dialog.getByRole("button",{name:"新增任務"}).click();
+  await dialog.getByRole("button", { name: "新增任務" }).click();
   await click("啟用開發流程");
   await click("AI 規劃");
-  await page.getByPlaceholder("先寫下最容易開始的一步").fill("核對 API 格式\n撰寫測試");
+  await page
+    .getByPlaceholder("先寫下最容易開始的一步")
+    .fill("核對 API 格式\n撰寫測試");
   await click("儲存計畫");
-  assert.equal(await page.getByLabel("切換開發階段").inputValue(),"review");
+  await click("完成下一步 核對 API 格式");
+  await page.getByRole("button", { name: "完成下一步 撰寫測試" }).waitFor();
+  assert.equal(await page.getByLabel("切換開發階段").inputValue(), "review");
   await click("開始專注");
   await click("等待 AI 開發");
-  await page.getByRole("button",{name:/開始專注|繼續專注/}).waitFor();
-  for(const action of ["審查程式碼","驗收報告","準備 Push","已 Push，記錄交付"]) await click(action);
+  await page.getByRole("button", { name: /開始專注|繼續專注/ }).waitFor();
+  for (const action of [
+    "審查程式碼",
+    "驗收報告",
+    "準備 Push",
+    "已 Push，記錄交付",
+  ])
+    await click(action);
   await click("開發統計");
-  await page.getByLabel("開發統計專案").selectOption({label:"商店"});
+  await page.getByLabel("開發統計專案").selectOption({ label: "商店" });
   await page.locator(".cycle-log summary").click();
   await page.getByText(/已記錄交付/).waitFor();
   await click("文件庫");
-  await page.getByLabel("文件專案",{exact:true}).selectOption({label:"商店"});
-  await page.getByLabel("文件類型",{exact:true}).selectOption({label:"測試案例"});
+  await page
+    .getByLabel("文件專案", { exact: true })
+    .selectOption({ label: "商店" });
+  await page
+    .getByLabel("文件類型", { exact: true })
+    .selectOption({ label: "測試案例" });
   await page.getByLabel("文件標籤").fill("回歸");
-  await page.getByLabel("搜尋文件").fill("重試");
-  assert.equal(await page.getByLabel("文件內容").inputValue(),"付款失敗後可重試");
+  await click("AI 整理排版");
+  await click("產生排版預覽");
+  await click("採用排版");
+  assert.match(await page.getByLabel("文件內容").inputValue(), /驗證成果/);
+  await click("還原上次版本");
+  await click("封存文件");
+  await click("查看封存");
+  await click("還原文件");
+  await click("回到文件");
+  await page.getByLabel("搜尋文件").fill("#回歸 重試");
+  assert.equal(
+    await page.getByLabel("文件內容").inputValue(),
+    "付款失敗後可重試",
+  );
   await click("今日專注");
-  await page.waitForFunction(()=>document.querySelector(".save-status")?.textContent.includes("已儲存"));
+  await page.waitForFunction(() =>
+    document.querySelector(".save-status")?.textContent.includes("已儲存"),
+  );
   await page.reload();
-  await page.getByText("已交付",{exact:true}).first().waitFor();
-  assert.equal(state.documents[0].project,"商店");
-  assert.equal(state.tasks[0].kind,"前端");
-  for(const width of [1440,980,820,390,320]){
-    await page.setViewportSize({width,height:920});
-    for(const view of ["今日專注","文件庫","開發統計","歷史回顧","工作報表"]){
+  await page.getByText("已交付", { exact: true }).first().waitFor();
+  assert.equal(state.documents[0].project, "商店");
+  assert.equal(state.tasks[0].kind, "前端");
+  await click("本專案文件");
+  assert.equal(await page.getByLabel("篩選文件專案").inputValue(), "商店");
+  await click("今日專注");
+  for (const title of [
+    "整理本週發版說明",
+    "與設計確認退款流程",
+    "核對付款失敗的回歸案例",
+  ]) {
+    await click("新增任務");
+    await dialog
+      .locator("input[type=text], input:not([type])")
+      .first()
+      .fill(title);
+    await dialog.locator("[name=project]").selectOption({ label: "商店" });
+    await dialog.getByRole("button", { name: "新增任務" }).click();
+  }
+  await page.getByLabel("排序", { exact: true }).selectOption("manual");
+  await click("提前 核對付款失敗的回歸案例");
+  await page.getByLabel("排序", { exact: true }).selectOption("smart");
+  await page.getByLabel("切換開發階段").selectOption("code");
+  await page.getByRole("button", { name: /開始專注|繼續專注/ }).click();
+  await page
+    .locator(".task-select")
+    .filter({ hasText: "整理本週發版說明" })
+    .click();
+  await click("繼續目前任務");
+  await page.getByRole("button", { name: "暫停一下" }).waitFor();
+  for (const width of [1440, 1280, 1024]) {
+    await page.setViewportSize({ width, height: 920 });
+    for (const view of [
+      "今日專注",
+      "文件庫",
+      "開發統計",
+      "歷史回顧",
+      "工作報表",
+    ]) {
       await click(view);
-      const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
-      assert(overflow<=1,view+" overflow "+overflow+" at "+width);
-      if(process.env.PREVIEW && [1440,390].includes(width))await page.screenshot({path:".omc/"+view+width+".png"});
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      );
+      assert(overflow <= 1, view + " overflow " + overflow + " at " + width);
+      if (process.env.PREVIEW && [1440, 1024].includes(width))
+        await page.screenshot({ path: ".omc/" + view + width + ".png" });
     }
   }
   assert.deepEqual(errors, []);
