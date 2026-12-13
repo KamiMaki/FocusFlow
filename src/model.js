@@ -655,17 +655,8 @@ export function transition(input, action, now = Date.now()) {
         return data;
       const update = (item) =>
         item[field] === old ? { ...item, [field]: name } : item;
-      const metadata = {};
-      if (project) {
-        for (const key of ["projectStatus", "boardLinks"]) {
-          if (!Object.hasOwn(data[key] ?? {}, old)) continue;
-          const { [old]: value, ...others } = data[key];
-          metadata[key] = removing ? others : { ...others, [name]: value };
-        }
-      }
       return {
         ...data,
-        ...metadata,
         [list]: removing
           ? data[list].filter((v) => v !== old)
           : data[list].map((v) => (v === old ? name : v)),
