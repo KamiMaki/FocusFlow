@@ -19,6 +19,9 @@ import { Queue, Metadata } from "./Queue.jsx";
 import { History, Artifacts, minutes } from "./History.jsx";
 import { ProjectManager, Settings, Backup } from "./Settings.jsx";
 import { Lake } from "./Lake.jsx";
+import {Library} from "./Library.jsx";
+import {Cycle,CycleStats} from "./Cycle.jsx";
+import {orderedTasks} from "./ordering.js";
 import "./dashboard.css";
 
 const isComposing = (e) =>
@@ -483,6 +486,8 @@ export default function App() {
         <nav className="main-nav" aria-label="主要導覽">
           {[
             ["today", "今日專注", "focus"],
+            ["library", "文件庫", "note"],
+            ["cycle", "開發統計", "code"],
             ["history", "歷史回顧", "history"],
             ["reports", "工作報表", "reports"],
           ].map(([id, name, icon]) => (
@@ -780,6 +785,7 @@ export default function App() {
                   </>
                 )}
               </div>
+              {current && !isBreak && <Cycle data={data} send={send} now={now} task={current}/>}
               {isFocusing &&
                 data.mode === "stopwatch" &&
                 elapsed >= 50 * 60 &&
@@ -1046,6 +1052,10 @@ export default function App() {
             </footer>
           )}
         </>
+      ) : view === "library" ? (
+        <Library {...{data,send,now,saveStatus}}/>
+      ) : view === "cycle" ? (
+        <CycleStats data={data} now={now}/>
       ) : view === "reports" ? (
         <Reports data={data} now={now} send={send} />
       ) : (
@@ -1066,8 +1076,8 @@ export default function App() {
         <Modal
           title={
             {
-              task: "安排一件事",
-              editTask: "調整任務",
+              task: "新增任務",
+              editTask: "編輯任務",
               capture: "快速記下",
               schedule: "編輯想法",
               record: "項目紀錄",
@@ -1075,8 +1085,8 @@ export default function App() {
               reminders: "到期提醒",
               finish: "完成這件事",
               pause: "已暫停，喘口氣。",
-              settings: "照自己的步調",
-              projects: "管理專案",
+              settings: "偏好設定",
+              projects: "專案與類別",
               export: "今日紀錄",
               prompt: "把想法整理成任務",
               deleteIdea: "刪除這則紀錄？",
@@ -1088,7 +1098,7 @@ export default function App() {
           {(modal.type === "task" || modal.type === "editTask") && (
             <TaskForm
               projects={data.projects}
-              initialProject={data.newTaskProj}
+              kinds={data.kinds} initialProject={modal.project||data.newTaskProj}
               task={data.tasks.find((t) => t.id === modal.id)}
               onClose={close}
               onSave={(values) => {
@@ -1102,7 +1112,7 @@ export default function App() {
             />
           )}
           {(modal.type === "capture" || modal.type === "schedule") && (
-            <CaptureForm
+            <CaptureForm initialProject={modal.project||"未分類"}
               data={data}
               idea={data.ideas.find((i) => i.id === modal.id)}
               draft={captureDraft}

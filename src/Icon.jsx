@@ -1,6 +1,7 @@
 import React from "react";
 export function Icon({ name, size = 20 }) {
   const paths = {
+    code:<path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/>,
     circle: <circle cx="12" cy="12" r="9" />,
     moon: <path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z" />,
     sun: (

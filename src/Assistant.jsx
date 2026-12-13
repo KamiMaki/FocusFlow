@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { buildReport, planSteps } from "./reports.js";
+import {focusAt, moveCycle} from "./cycle.js";
+import {liveFocusSeconds} from "./model.js";
 import "./assistant.css";
 
 async function request(path, body) {
@@ -159,6 +161,8 @@ function SessionPicker({ session, setSession }) {
 
 export function Planner({ data, send, idea, task, onClose }) {
   const title = task?.title || idea?.text;
+  const planning=task?.cycle?.closedAt==null && task?.cycle?.entries.at(-1)?.stage==="plan";
+  const [advance,setAdvance]=useState(true);
   const [draft, setDraft] = useState("");
   const [session, setSession] = useState(
     task?.session || idea?.session || null,
@@ -177,10 +181,14 @@ export function Planner({ data, send, idea, task, onClose }) {
     ];
     const steps = planSteps(draft);
     if (task) {
+      const at=Date.now();
+      const review=planning && advance && steps.length ? {
+        cycle:moveCycle(task.cycle,"review",at,focusAt(data,task.id,liveFocusSeconds(data,at)))
+      }:{};
       send({
         type: "updateTask",
         id: task.id,
-        patch: { session, artifacts, steps: [...(task.steps || []), ...steps] },
+        patch: { ...review, session, artifacts, steps: [...(task.steps || []), ...steps] },
       });
     } else {
       send({
@@ -228,6 +236,7 @@ export function Planner({ data, send, idea, task, onClose }) {
         />
       </label>
       <SessionPicker session={session} setSession={setSession} />
+      {planning && <label className="checkbox-line"><input type="checkbox" checked={advance} onChange={e=>setAdvance(e.target.checked)}/>儲存新步驟後進入「審查計畫」</label>}
       <button type="button" className="primary" onClick={save}>
         {task ? "儲存計畫" : "建立任務與步驟"}
       </button>
