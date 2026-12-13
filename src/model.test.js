@@ -639,3 +639,26 @@ it("stops active review time on acceptance and preserves each revision for later
   );
   expect(d.tasks[0].reviewHistory[0]).toMatchObject(review);
 });
+it("carries board preferences through project changes without reusing removed pins", () => {
+  const data = {
+    ...setup(),
+    projects: ["未分類", "A", "B"],
+    settings: { boardPins: ["A", "B"], boardFolded: ["A"] },
+  };
+  const renamed = transition(
+    data,
+    { type: "renameProject", oldName: "A", name: "C" },
+    baseTime,
+  );
+  expect(renamed.settings).toMatchObject({
+    boardPins: ["C", "B"],
+    boardFolded: ["C"],
+  });
+  const removed = transition(
+    renamed,
+    { type: "removeProject", name: "C" },
+    baseTime,
+  );
+  expect(removed.settings).toMatchObject({ boardPins: ["B"], boardFolded: [] });
+  expect(data.settings.boardPins).toEqual(["A", "B"]);
+});

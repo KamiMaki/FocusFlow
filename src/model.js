@@ -741,6 +741,16 @@ export function transition(input, action, now = Date.now()) {
         (!removing && data[list].includes(name))
       )
         return data;
+      const settings = { ...data.settings };
+      if (project) {
+        for (const key of ["boardPins", "boardFolded"]) {
+          const names = settings[key];
+          if (Array.isArray(names))
+            settings[key] = removing
+              ? names.filter((p) => p !== old)
+              : names.map((p) => (p === old ? name : p));
+        }
+      }
       const projectRepos = { ...data.projectRepos };
       if (project && Object.hasOwn(projectRepos, old)) {
         if (!removing)
@@ -763,6 +773,7 @@ export function transition(input, action, now = Date.now()) {
         ideas: data.ideas.map(update),
         ...(project
           ? {
+              settings,
               projectRepos,
               // Reports retain the original project name even as board groups move.
               history: data.history.map((day) =>
