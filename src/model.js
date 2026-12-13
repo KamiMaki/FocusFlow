@@ -664,6 +664,19 @@ export function transition(input, action, now = Date.now()) {
         ideas: data.ideas.map(update),
         ...(project
           ? {
+              // Reports retain the original project name even as board groups move.
+              history: data.history.map((day) =>
+                !day.tasks
+                  ? day
+                  : {
+                      ...day,
+                      tasks: day.tasks.map((task) =>
+                        (task.boardProject ?? task.project) === old
+                          ? { ...task, boardProject: name }
+                          : task,
+                      ),
+                    },
+              ),
               documents: data.documents.map(update),
               newTaskProj: data.newTaskProj === old ? name : data.newTaskProj,
             }

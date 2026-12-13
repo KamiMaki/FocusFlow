@@ -538,3 +538,33 @@ it("can review the waiting current task while on a break", () => {
     focusSec: 0,
   });
 });
+
+it("keeps archived reports intact when moving completed work on the project board", () => {
+  const archived = { project: "P", done: true, boardLink: { id: 23 } };
+  const oldName = { project: "P", boardProject: "X" };
+  const d = {
+    ...setup(),
+    projects: ["P", "X", "未分類"],
+    history: [{ tasks: [archived, oldName] }, { date: "2019-01-01" }],
+  };
+  const renamed = transition(
+    d,
+    { type: "renameProject", oldName: "P", name: "Q" },
+    baseTime,
+  );
+  expect(renamed.history[0].tasks).toEqual([
+    { ...archived, boardProject: "Q" },
+    oldName,
+  ]);
+  const removed = transition(
+    renamed,
+    { type: "removeProject", name: "Q" },
+    baseTime,
+  );
+  expect(removed.history[0].tasks).toEqual([
+    { ...archived, boardProject: "未分類" },
+    oldName,
+  ]);
+  expect(archived.boardProject).toBeUndefined();
+  expect(removed.history[1]).toEqual(d.history[1]);
+});
