@@ -656,732 +656,750 @@ export default function App() {
           ))}
         </nav>
       )}
-      <ReviewWatcher {...{ data, send }} />
-      <Insights
-        {...{ data, send, now }}
-        visible={!reading && view === "reports"}
-      />
-      {reading ? (
-        <Studio
-          key={reading.id}
-          {...{ data, send, saveStatus }}
-          task={reading}
-          page={studio.page}
-          back={() => {
-            setStudio(null);
-            requestAnimationFrame(() => window.scrollTo(0, studio.scroll));
-          }}
+      <ReviewWatcher
+        {...{ data, send }}
+        quiet={quiet || (view === "today" && focusMode && !reading)}
+      >
+        <Insights
+          {...{ data, send, now }}
+          visible={!reading && view === "reports"}
         />
-      ) : view === "today" ? (
-        <>
-          <div className="workspace-heading">
-            <div>
-              <h1>{focusMode ? "專注模式" : "今日專注"}</h1>
-              <span className="date-label">
-                {new Date(now).toLocaleDateString("zh-TW", {
-                  month: "long",
-                  day: "numeric",
-                  weekday: "long",
-                })}
-              </span>
-            </div>
-            {!focusMode && (
-              <span className="summary">
-                待辦 <b>{data.tasks.length - completed.length} 件</b>　已專注{" "}
-                <b>{minutes(plan.spent * 60)}</b>　完成{" "}
-                <b>{completed.length} 件</b>
-              </span>
-            )}
-            <button
-              className="secondary focus-toggle"
-              aria-pressed={focusMode}
-              onClick={() => setFocusMode(!focusMode)}
-            >
-              <Icon name="focus" />
-              {focusMode ? "回到總覽" : "專注模式"}
-            </button>
-          </div>
-          {!quiet && reminders.length > 0 && (
-            <div className="reminder-banner" role="status">
-              <Icon name="bell" />
-              <span>{reminders.length} 件事到了提醒時間</span>
+        {reading ? (
+          <Studio
+            key={reading.id}
+            {...{ data, send, saveStatus }}
+            task={reading}
+            page={studio.page}
+            back={() => {
+              setStudio(null);
+              requestAnimationFrame(() => window.scrollTo(0, studio.scroll));
+            }}
+          />
+        ) : view === "today" ? (
+          <>
+            <div className="workspace-heading">
+              <div>
+                <h1>{focusMode ? "專注模式" : "今日專注"}</h1>
+                <span className="date-label">
+                  {new Date(now).toLocaleDateString("zh-TW", {
+                    month: "long",
+                    day: "numeric",
+                    weekday: "long",
+                  })}
+                </span>
+              </div>
+              {!focusMode && (
+                <span className="summary">
+                  待辦 <b>{data.tasks.length - completed.length} 件</b>　已專注{" "}
+                  <b>{minutes(plan.spent * 60)}</b>　完成{" "}
+                  <b>{completed.length} 件</b>
+                </span>
+              )}
               <button
-                className="text-button"
-                onClick={() => setModal({ type: "reminders" })}
+                className="secondary focus-toggle"
+                aria-pressed={focusMode}
+                onClick={() => setFocusMode(!focusMode)}
               >
-                查看
+                <Icon name="focus" />
+                {focusMode ? "回到總覽" : "專注模式"}
               </button>
             </div>
-          )}
-          <main
-            id="main-content"
-            tabIndex={-1}
-            className={`workspace ${focusMode ? "focus-only" : ""}`}
-          >
-            <section className="focus-column" aria-label="當前專注">
-              <section className="panel spotlight">
-                <div
-                  data-scene={data.settings.scene || "summit"}
-                  data-running={isRunning}
-                  className={`focus-card ${focusDone || breakDone ? "end-round" : ""} ${isBreak ? "break-card" : ""}`}
+            {!quiet && reminders.length > 0 && (
+              <div className="reminder-banner" role="status">
+                <Icon name="bell" />
+                <span>{reminders.length} 件事到了提醒時間</span>
+                <button
+                  className="text-button"
+                  onClick={() => setModal({ type: "reminders" })}
                 >
-                  <Scenery scene={data.settings.scene} />
-                  <div className="focus-card-top">
-                    <span className="eyebrow">
-                      <i />
-                      {isBreak
-                        ? "休息時間"
-                        : focusDone
-                          ? "完成一段專注"
-                          : breakDone
-                            ? "休息結束"
-                            : isFocusing
-                              ? "正在專注"
-                              : elapsed > 0
-                                ? "已暫停"
-                                : "目前任務"}
-                    </span>
-                    {!isBreak && !focusDone && !breakDone && (
-                      <div className="segmented" aria-label="計時模式">
-                        <button
-                          className={data.mode === "pomodoro" ? "selected" : ""}
-                          aria-pressed={data.mode === "pomodoro"}
-                          onClick={() =>
-                            send({ type: "mode", mode: "pomodoro" })
-                          }
-                        >
-                          番茄鐘
-                        </button>
-                        <button
-                          className={
-                            data.mode === "stopwatch" ? "selected" : ""
-                          }
-                          aria-pressed={data.mode === "stopwatch"}
-                          onClick={() =>
-                            send({ type: "mode", mode: "stopwatch" })
-                          }
-                        >
-                          碼表
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                  <div className="focus-title" key={current?.id}>
-                    <h2 title={current?.title}>
-                      {isBreak
-                        ? "走走、喝口水。"
-                        : current?.title || "想把注意力放在哪裡？"}
-                    </h2>
-                    {current && !isBreak && (
-                      <span className="project-label">
-                        {current.project} · {current.estimateMin} 分鐘
-                        {current.targetDate && " · 目標 " + current.targetDate}
-                        <button
-                          className="ff-edit"
-                          title="編輯目前任務"
-                          aria-label={"編輯 " + current.title}
-                          onClick={() =>
-                            setModal({ type: "editTask", id: current.id })
-                          }
-                        >
-                          <Icon name="edit" size={15} />
-                        </button>
-                      </span>
-                    )}
-                  </div>
-                  {!current && !isBreak ? (
-                    <div className="focus-empty">
-                      <p>加一件小任務，讓接下來的時間有個方向。</p>
-                      <button
-                        className="primary"
-                        onClick={() => setModal({ type: "task" })}
-                      >
-                        <Icon name="plus" size={18} />
-                        安排第一件事
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="timer-area">
-                        <div
-                          className={`timer ${focusDone || breakDone ? "timer-message" : ""}`}
-                          role="timer"
-                          aria-label={
-                            focusDone || breakDone
-                              ? "計時已結束"
-                              : isBreak
-                                ? "休息剩餘時間"
-                                : "專注計時"
-                          }
-                        >
-                          {focusDone
-                            ? "辛苦了。"
+                  查看
+                </button>
+              </div>
+            )}
+            <main
+              id="main-content"
+              tabIndex={-1}
+              className={`workspace ${focusMode ? "focus-only" : ""}`}
+            >
+              <section className="focus-column" aria-label="當前專注">
+                <section className="panel spotlight">
+                  <div
+                    data-scene={data.settings.scene || "summit"}
+                    data-running={isRunning}
+                    className={`focus-card ${focusDone || breakDone ? "end-round" : ""} ${isBreak ? "break-card" : ""}`}
+                  >
+                    <Scenery scene={data.settings.scene} />
+                    <div className="focus-card-top">
+                      <span className="eyebrow">
+                        <i />
+                        {isBreak
+                          ? "休息時間"
+                          : focusDone
+                            ? "完成一段專注"
                             : breakDone
-                              ? "準備好了嗎？"
-                              : timerDisplay}
-                        </div>
-                        {(focusDone || breakDone || isBreak) && (
-                          <p>
-                            {focusDone
-                              ? "這段時間已記下，休息後再繼續。"
-                              : breakDone
-                                ? "準備好再開始下一段。"
-                                : "休息不計入專注時間"}
-                          </p>
-                        )}
-                      </div>
-                      {(data.mode === "pomodoro" || isBreak) &&
-                        !focusDone &&
-                        !breakDone && (
-                          <progress
-                            className="focus-progress"
-                            aria-label={isBreak ? "休息進度" : "本段專注進度"}
-                            value={elapsed}
-                            max={data.timer.duration}
-                          />
-                        )}
-                      <div className="timer-actions">
-                        {isBreak ? (
-                          <>
-                            <button
-                              className="primary"
-                              onClick={() =>
-                                send({
-                                  type: isRunning ? "pause" : "resumeBreak",
-                                })
-                              }
-                            >
-                              <Icon
-                                name={isRunning ? "pause" : "play"}
-                                size={18}
-                              />
-                              {isRunning ? "暫停休息" : "繼續休息"}
-                            </button>
-                            <button
-                              className="text-button"
-                              onClick={() => send({ type: "endBreak" })}
-                            >
-                              結束休息
-                            </button>
-                          </>
-                        ) : focusDone ? (
-                          <>
-                            <button
-                              className="primary"
-                              onClick={() => send({ type: "break" })}
-                            >
-                              <Icon name="cup" size={18} />
-                              休息 {data.settings.breakMinutes} 分鐘
-                            </button>
-                            <button className="secondary" onClick={start}>
-                              繼續專注
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            <button
-                              className="primary"
-                              onClick={isFocusing ? pause : start}
-                            >
-                              <Icon
-                                name={isFocusing ? "pause" : "play"}
-                                size={18}
-                              />
-                              {isFocusing
-                                ? "暫停一下"
-                                : isWaiting(current)
-                                  ? "開始專注並審查"
-                                  : elapsed > 0
-                                    ? "繼續專注"
-                                    : "開始專注"}
-                            </button>
-                          </>
-                        )}
-                        {!isBreak && current && (
-                          <button
-                            className="secondary"
-                            onClick={() => {
-                              send({ type: "pause", silent: true });
-                              setModal({ type: "finish", id: current.id });
-                            }}
-                          >
-                            <Icon name="check" size={18} />
-                            完成任務
-                          </button>
-                        )}
-                      </div>
-                    </>
-                  )}
-                </div>
-                {current && !isBreak && (
-                  <div className="next-action">
-                    {nextStep ? (
-                      <button
-                        className="do-next"
-                        aria-label={"完成下一步 " + nextStep.text}
-                        title={"勾選完成 · " + nextStep.text}
-                        onClick={() => toggleStep(nextStep)}
-                      >
-                        <Icon name="circle" size={19} />
-                        <span>下一步</span>
-                        <strong>{nextStep.text}</strong>
-                      </button>
-                    ) : current.steps.length ? (
-                      <span className="steps-finished">
-                        <Icon name="check" size={18} />
-                        步驟已全數完成
+                              ? "休息結束"
+                              : isFocusing
+                                ? "正在專注"
+                                : elapsed > 0
+                                  ? "已暫停"
+                                  : "目前任務"}
                       </span>
+                      {!isBreak && !focusDone && !breakDone && (
+                        <div className="segmented" aria-label="計時模式">
+                          <button
+                            className={
+                              data.mode === "pomodoro" ? "selected" : ""
+                            }
+                            aria-pressed={data.mode === "pomodoro"}
+                            onClick={() =>
+                              send({ type: "mode", mode: "pomodoro" })
+                            }
+                          >
+                            番茄鐘
+                          </button>
+                          <button
+                            className={
+                              data.mode === "stopwatch" ? "selected" : ""
+                            }
+                            aria-pressed={data.mode === "stopwatch"}
+                            onClick={() =>
+                              send({ type: "mode", mode: "stopwatch" })
+                            }
+                          >
+                            碼表
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    <div className="focus-title" key={current?.id}>
+                      <h2 title={current?.title}>
+                        {isBreak
+                          ? "走走、喝口水。"
+                          : current?.title || "想把注意力放在哪裡？"}
+                      </h2>
+                      {current && !isBreak && (
+                        <span className="project-label">
+                          {current.project} · {current.estimateMin} 分鐘
+                          {current.targetDate &&
+                            " · 目標 " + current.targetDate}
+                          <button
+                            className="ff-edit"
+                            title="編輯目前任務"
+                            aria-label={"編輯 " + current.title}
+                            onClick={() =>
+                              setModal({ type: "editTask", id: current.id })
+                            }
+                          >
+                            <Icon name="edit" size={15} />
+                          </button>
+                        </span>
+                      )}
+                    </div>
+                    {!current && !isBreak ? (
+                      <div className="focus-empty">
+                        <p>加一件小任務，讓接下來的時間有個方向。</p>
+                        <button
+                          className="primary"
+                          onClick={() => setModal({ type: "task" })}
+                        >
+                          <Icon name="plus" size={18} />
+                          安排第一件事
+                        </button>
+                      </div>
                     ) : (
-                      <button
-                        className="text-button"
-                        onClick={() =>
-                          document.getElementById("step-input")?.focus()
-                        }
-                      >
-                        <Icon name="plus" size={17} />
-                        加入第一個步驟
-                      </button>
+                      <>
+                        <div className="timer-area">
+                          <div
+                            className={`timer ${focusDone || breakDone ? "timer-message" : ""}`}
+                            role="timer"
+                            aria-label={
+                              focusDone || breakDone
+                                ? "計時已結束"
+                                : isBreak
+                                  ? "休息剩餘時間"
+                                  : "專注計時"
+                            }
+                          >
+                            {focusDone
+                              ? "辛苦了。"
+                              : breakDone
+                                ? "準備好了嗎？"
+                                : timerDisplay}
+                          </div>
+                          {(focusDone || breakDone || isBreak) && (
+                            <p>
+                              {focusDone
+                                ? "這段時間已記下，休息後再繼續。"
+                                : breakDone
+                                  ? "準備好再開始下一段。"
+                                  : "休息不計入專注時間"}
+                            </p>
+                          )}
+                        </div>
+                        {(data.mode === "pomodoro" || isBreak) &&
+                          !focusDone &&
+                          !breakDone && (
+                            <progress
+                              className="focus-progress"
+                              aria-label={isBreak ? "休息進度" : "本段專注進度"}
+                              value={elapsed}
+                              max={data.timer.duration}
+                            />
+                          )}
+                        <div className="timer-actions">
+                          {isBreak ? (
+                            <>
+                              <button
+                                className="primary"
+                                onClick={() =>
+                                  send({
+                                    type: isRunning ? "pause" : "resumeBreak",
+                                  })
+                                }
+                              >
+                                <Icon
+                                  name={isRunning ? "pause" : "play"}
+                                  size={18}
+                                />
+                                {isRunning ? "暫停休息" : "繼續休息"}
+                              </button>
+                              <button
+                                className="text-button"
+                                onClick={() => send({ type: "endBreak" })}
+                              >
+                                結束休息
+                              </button>
+                            </>
+                          ) : focusDone ? (
+                            <>
+                              <button
+                                className="primary"
+                                onClick={() => send({ type: "break" })}
+                              >
+                                <Icon name="cup" size={18} />
+                                休息 {data.settings.breakMinutes} 分鐘
+                              </button>
+                              <button className="secondary" onClick={start}>
+                                繼續專注
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                className="primary"
+                                onClick={isFocusing ? pause : start}
+                              >
+                                <Icon
+                                  name={isFocusing ? "pause" : "play"}
+                                  size={18}
+                                />
+                                {isFocusing
+                                  ? "暫停一下"
+                                  : isWaiting(current)
+                                    ? "開始專注並審查"
+                                    : elapsed > 0
+                                      ? "繼續專注"
+                                      : "開始專注"}
+                              </button>
+                            </>
+                          )}
+                          {!isBreak && current && (
+                            <button
+                              className="secondary"
+                              onClick={() => {
+                                send({ type: "pause", silent: true });
+                                setModal({ type: "finish", id: current.id });
+                              }}
+                            >
+                              <Icon name="check" size={18} />
+                              完成任務
+                            </button>
+                          )}
+                        </div>
+                      </>
                     )}
-                    <span className="action-time">
-                      今日投入 {minutes(taskTotal(current))}
-                    </span>
+                  </div>
+                  {current && !isBreak && (
+                    <div className="next-action">
+                      {nextStep ? (
+                        <button
+                          className="do-next"
+                          aria-label={"完成下一步 " + nextStep.text}
+                          title={"勾選完成 · " + nextStep.text}
+                          onClick={() => toggleStep(nextStep)}
+                        >
+                          <Icon name="circle" size={19} />
+                          <span>下一步</span>
+                          <strong>{nextStep.text}</strong>
+                        </button>
+                      ) : current.steps.length ? (
+                        <span className="steps-finished">
+                          <Icon name="check" size={18} />
+                          步驟已全數完成
+                        </span>
+                      ) : (
+                        <button
+                          className="text-button"
+                          onClick={() =>
+                            document.getElementById("step-input")?.focus()
+                          }
+                        >
+                          <Icon name="plus" size={17} />
+                          加入第一個步驟
+                        </button>
+                      )}
+                      <span className="action-time">
+                        今日投入 {minutes(taskTotal(current))}
+                      </span>
+                    </div>
+                  )}
+                </section>
+                {current && !isBreak && (current.cycle || focusMode) && (
+                  <div className="work-tools">
+                    <Cycle data={data} send={send} now={now} task={current} />
                   </div>
                 )}
-              </section>
-              {current && !isBreak && (current.cycle || focusMode) && (
-                <div className="work-tools">
-                  <Cycle data={data} send={send} now={now} task={current} />
-                </div>
-              )}
-              {current && !focusMode && (
-                <div className="ff-tools">
-                  <button
-                    className="text-button"
-                    onClick={() => openStudio(current)}
-                  >
-                    <Icon name="spark" size={16} />
-                    思考與計畫
-                  </button>
-                  <button
-                    className="text-button"
-                    onClick={() => openStudio(current, "work")}
-                  >
-                    <Icon name="arrow" size={16} />
-                    交接開發
-                  </button>
-                  <button
-                    className="text-button"
-                    onClick={() => openStudio(current, "review")}
-                  >
-                    <Icon name="code" size={16} />
-                    開啟驗收
-                  </button>
-                  {!current.cycle && (
-                    <>
-                      <Cycle data={data} send={send} now={now} task={current} />
+                {current && !focusMode && (
+                  <div className="ff-tools">
+                    <button
+                      className="text-button"
+                      onClick={() => openStudio(current)}
+                    >
+                      <Icon name="spark" size={16} />
+                      思考與計畫
+                    </button>
+                    <button
+                      className="text-button"
+                      onClick={() => openStudio(current, "work")}
+                    >
+                      <Icon name="arrow" size={16} />
+                      交接開發
+                    </button>
+                    <button
+                      className="text-button"
+                      onClick={() => openStudio(current, "review")}
+                    >
+                      <Icon name="code" size={16} />
+                      開啟驗收
+                    </button>
+                    {!current.cycle && (
+                      <>
+                        <Cycle
+                          data={data}
+                          send={send}
+                          now={now}
+                          task={current}
+                        />
+                        <button
+                          className="text-button"
+                          onClick={() => navigate("library", current.project)}
+                        >
+                          <Icon name="note" size={16} />
+                          本專案文件
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+                {isFocusing &&
+                  data.mode === "stopwatch" &&
+                  elapsed >= 50 * 60 &&
+                  !breakDismissed && (
+                    <div className="gentle-prompt">
+                      <span>已經投入一段時間了，要休息一下嗎？</span>
                       <button
                         className="text-button"
+                        onClick={() => send({ type: "break" })}
+                      >
+                        休息 {data.settings.breakMinutes} 分鐘
+                      </button>
+                      <button
+                        className="icon-button"
+                        aria-label="稍後再休息"
+                        onClick={() => setBreakDismissed(true)}
+                      >
+                        <Icon name="close" size={16} />
+                      </button>
+                    </div>
+                  )}
+                {current &&
+                  !isRunning &&
+                  data.timer.phase === "focus" &&
+                  now - idleSince.current >= 5 * 60000 &&
+                  !idleDismissed && (
+                    <div className="gentle-prompt">
+                      <span>準備好回到「{current.title}」了嗎？</span>
+                      <button className="text-button" onClick={start}>
+                        繼續
+                      </button>
+                      <button
+                        className="text-button"
+                        onClick={() => setIdleDismissed(true)}
+                      >
+                        稍後
+                      </button>
+                    </div>
+                  )}
+                <form
+                  className="capture-strip panel"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!quick.trim()) return;
+                    send({
+                      type: "capture",
+                      idea: createIdea(quick, "none", "", data),
+                    });
+                    setQuick("");
+                    setToast("已放進收件匣。");
+                  }}
+                >
+                  <Icon name="ideas" />
+                  <input
+                    aria-label="快速收件"
+                    maxLength={2000}
+                    placeholder="隨手記下想法、待辦或要回覆的事…"
+                    value={quick}
+                    onChange={(e) => setQuick(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && isComposing(e))
+                        e.preventDefault();
+                    }}
+                  />
+                  {quick.trim() ? (
+                    <button className="primary">存入收件匣</button>
+                  ) : (
+                    <kbd>Ctrl ⇧ K</kbd>
+                  )}
+                  <button
+                    className="icon-button"
+                    type="button"
+                    aria-label="設定分類與提醒"
+                    title="設定分類與提醒"
+                    onClick={() => {
+                      if (quick.trim()) {
+                        setCaptureDraft(quick);
+                        setQuick("");
+                      }
+                      setModal({ type: "capture" });
+                    }}
+                  >
+                    <Icon name="bell" size={18} />
+                  </button>
+                </form>
+                {current && (
+                  <section className="panel next-step">
+                    <div className="panel-heading">
+                      <Icon name="tasks" size={19} />
+                      <h2>執行步驟</h2>
+                      <span className="count">
+                        {current.steps.filter((s) => s.done).length} /{" "}
+                        {current.steps.length}
+                      </span>
+                      <button
+                        className="text-button ai-link"
+                        onClick={() =>
+                          setModal({ type: "planner", taskId: current.id })
+                        }
+                      >
+                        <Icon name="spark" size={17} />
+                        AI 規劃
+                      </button>
+                      <WorkItemButton task={current} setModal={setModal} />
+                    </div>
+                    <form
+                      className="inline-form"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (step.trim()) {
+                          send({
+                            type: "updateTask",
+                            id: current.id,
+                            patch: {
+                              stepDraft: "",
+                              steps: [
+                                ...(current.steps || []),
+                                { text: step.trim(), time: nowHM() },
+                              ],
+                            },
+                          });
+                        }
+                      }}
+                    >
+                      <input
+                        id="step-input"
+                        aria-label="新增下一步"
+                        value={step}
+                        onChange={(e) => setStep(e.target.value)}
+                        placeholder="寫下一個小動作…"
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && isComposing(e))
+                            e.preventDefault();
+                        }}
+                      />
+                      <button
+                        className="icon-button"
+                        aria-label="加入下一步"
+                        disabled={!step.trim()}
+                      >
+                        <Icon name="plus" size={18} />
+                      </button>
+                    </form>
+                    <Artifacts task={current} />
+                    {!focusMode && current.cycle && (
+                      <button
+                        className="text-button project-files"
                         onClick={() => navigate("library", current.project)}
                       >
                         <Icon name="note" size={16} />
                         本專案文件
                       </button>
-                    </>
-                  )}
-                </div>
-              )}
-              {isFocusing &&
-                data.mode === "stopwatch" &&
-                elapsed >= 50 * 60 &&
-                !breakDismissed && (
-                  <div className="gentle-prompt">
-                    <span>已經投入一段時間了，要休息一下嗎？</span>
-                    <button
-                      className="text-button"
-                      onClick={() => send({ type: "break" })}
-                    >
-                      休息 {data.settings.breakMinutes} 分鐘
-                    </button>
-                    <button
-                      className="icon-button"
-                      aria-label="稍後再休息"
-                      onClick={() => setBreakDismissed(true)}
-                    >
-                      <Icon name="close" size={16} />
-                    </button>
-                  </div>
+                    )}
+                    {(current.steps || []).map((s, i) => (
+                      <div className="step-row" key={i}>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={!!s.done}
+                            onChange={() => toggleStep(s)}
+                          />
+                          <span>{s.text}</span>
+                        </label>
+                        <time>{s.time}</time>
+                        <button
+                          className="icon-button"
+                          aria-label={`移除步驟：${s.text}`}
+                          onClick={() =>
+                            send({
+                              type: "updateTask",
+                              id: current.id,
+                              patch: {
+                                steps: current.steps.filter((_, j) => i !== j),
+                              },
+                            })
+                          }
+                        >
+                          <Icon name="close" size={16} />
+                        </button>
+                      </div>
+                    ))}
+                  </section>
                 )}
-              {current &&
-                !isRunning &&
-                data.timer.phase === "focus" &&
-                now - idleSince.current >= 5 * 60000 &&
-                !idleDismissed && (
-                  <div className="gentle-prompt">
-                    <span>準備好回到「{current.title}」了嗎？</span>
-                    <button className="text-button" onClick={start}>
-                      繼續
-                    </button>
-                    <button
-                      className="text-button"
-                      onClick={() => setIdleDismissed(true)}
-                    >
-                      稍後
-                    </button>
-                  </div>
+                {!focusMode && (
+                  <NoteArea data={data} current={current} send={send} />
                 )}
-              <form
-                className="capture-strip panel"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!quick.trim()) return;
-                  send({
-                    type: "capture",
-                    idea: createIdea(quick, "none", "", data),
-                  });
-                  setQuick("");
-                  setToast("已放進收件匣。");
-                }}
-              >
-                <Icon name="ideas" />
-                <input
-                  aria-label="快速收件"
-                  maxLength={2000}
-                  placeholder="隨手記下想法、待辦或要回覆的事…"
-                  value={quick}
-                  onChange={(e) => setQuick(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && isComposing(e)) e.preventDefault();
-                  }}
-                />
-                {quick.trim() ? (
-                  <button className="primary">存入收件匣</button>
-                ) : (
-                  <kbd>Ctrl ⇧ K</kbd>
+                {!focusMode && (
+                  <details className="panel interruption-panel">
+                    <summary>
+                      今日中斷紀錄{" "}
+                      <span className="muted">{data.pauses.length} 次</span>
+                    </summary>
+                    <div className="detail-body">
+                      {!data.pauses.length && (
+                        <p className="help">
+                          還沒有紀錄。需要暫停時，隨時可以停下來。
+                        </p>
+                      )}
+                      {data.pauses.map((p, i) => (
+                        <p className="log-line" key={i}>
+                          <time>{p.time}</time>
+                          <span>
+                            {p.reason} · {p.task}
+                          </span>
+                        </p>
+                      ))}
+                    </div>
+                  </details>
                 )}
-                <button
-                  className="icon-button"
-                  type="button"
-                  aria-label="設定分類與提醒"
-                  title="設定分類與提醒"
-                  onClick={() => {
-                    if (quick.trim()) {
-                      setCaptureDraft(quick);
-                      setQuick("");
-                    }
-                    setModal({ type: "capture" });
-                  }}
-                >
-                  <Icon name="bell" size={18} />
-                </button>
-              </form>
-              {current && (
-                <section className="panel next-step">
-                  <div className="panel-heading">
-                    <Icon name="tasks" size={19} />
-                    <h2>執行步驟</h2>
-                    <span className="count">
-                      {current.steps.filter((s) => s.done).length} /{" "}
-                      {current.steps.length}
-                    </span>
-                    <button
-                      className="text-button ai-link"
-                      onClick={() =>
-                        setModal({ type: "planner", taskId: current.id })
-                      }
-                    >
-                      <Icon name="spark" size={17} />
-                      AI 規劃
-                    </button>
-                    <WorkItemButton task={current} setModal={setModal} />
-                  </div>
-                  <form
-                    className="inline-form"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (step.trim()) {
-                        send({
-                          type: "updateTask",
-                          id: current.id,
-                          patch: {
-                            stepDraft: "",
-                            steps: [
-                              ...(current.steps || []),
-                              { text: step.trim(), time: nowHM() },
-                            ],
-                          },
-                        });
-                      }
-                    }}
-                  >
-                    <input
-                      id="step-input"
-                      aria-label="新增下一步"
-                      value={step}
-                      onChange={(e) => setStep(e.target.value)}
-                      placeholder="寫下一個小動作…"
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && isComposing(e))
-                          e.preventDefault();
-                      }}
-                    />
-                    <button
-                      className="icon-button"
-                      aria-label="加入下一步"
-                      disabled={!step.trim()}
-                    >
-                      <Icon name="plus" size={18} />
-                    </button>
-                  </form>
-                  <Artifacts task={current} />
-                  {!focusMode && current.cycle && (
-                    <button
-                      className="text-button project-files"
-                      onClick={() => navigate("library", current.project)}
-                    >
-                      <Icon name="note" size={16} />
-                      本專案文件
-                    </button>
-                  )}
-                  {(current.steps || []).map((s, i) => (
-                    <div className="step-row" key={i}>
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={!!s.done}
-                          onChange={() => toggleStep(s)}
-                        />
-                        <span>{s.text}</span>
-                      </label>
-                      <time>{s.time}</time>
+              </section>
+              {!focusMode && (
+                <div className="rail">
+                  <Ready {...{ data, send }} open={openStudio} />
+                  <Parallel {...{ data, send, now }} />
+                  <Queue
+                    key={tab}
+                    initialProject={libraryProject}
+                    openStudio={openStudio}
+                    {...{ data, send, setModal, tab, setTab, now, quiet }}
+                  />
+                  <section className="panel budget">
+                    <div>
+                      <h2>今日專注目標</h2>
                       <button
-                        className="icon-button"
-                        aria-label={`移除步驟：${s.text}`}
-                        onClick={() =>
-                          send({
-                            type: "updateTask",
-                            id: current.id,
-                            patch: {
-                              steps: current.steps.filter((_, j) => i !== j),
-                            },
-                          })
-                        }
+                        className="text-button"
+                        onClick={() => setModal({ type: "settings" })}
                       >
-                        <Icon name="close" size={16} />
+                        {Math.round(plan.spent)} / {plan.budget} 分鐘
                       </button>
                     </div>
-                  ))}
-                </section>
+                    <progress
+                      aria-label="今日投入"
+                      max={plan.budget}
+                      value={Math.min(plan.spent, plan.budget)}
+                    />
+                    <p className="help">
+                      全部待辦尚需約 {Math.ceil(plan.remaining)} 分鐘
+                    </p>
+                  </section>
+                </div>
               )}
-              {!focusMode && (
-                <NoteArea data={data} current={current} send={send} />
-              )}
-              {!focusMode && (
-                <details className="panel interruption-panel">
-                  <summary>
-                    今日中斷紀錄{" "}
-                    <span className="muted">{data.pauses.length} 次</span>
-                  </summary>
-                  <div className="detail-body">
-                    {!data.pauses.length && (
-                      <p className="help">
-                        還沒有紀錄。需要暫停時，隨時可以停下來。
-                      </p>
-                    )}
-                    {data.pauses.map((p, i) => (
-                      <p className="log-line" key={i}>
-                        <time>{p.time}</time>
-                        <span>
-                          {p.reason} · {p.task}
-                        </span>
-                      </p>
-                    ))}
-                  </div>
-                </details>
-              )}
-            </section>
+            </main>
             {!focusMode && (
-              <div className="rail">
-                <Ready {...{ data, send }} open={openStudio} />
-                <Parallel {...{ data, send, now }} />
-                <Queue
-                  key={tab}
-                  initialProject={libraryProject}
-                  openStudio={openStudio}
-                  {...{ data, send, setModal, tab, setTab, now, quiet }}
-                />
-                <section className="panel budget">
-                  <div>
-                    <h2>今日專注目標</h2>
-                    <button
-                      className="text-button"
-                      onClick={() => setModal({ type: "settings" })}
-                    >
-                      {Math.round(plan.spent)} / {plan.budget} 分鐘
-                    </button>
-                  </div>
-                  <progress
-                    aria-label="今日投入"
-                    max={plan.budget}
-                    value={Math.min(plan.spent, plan.budget)}
-                  />
-                  <p className="help">
-                    全部待辦尚需約 {Math.ceil(plan.remaining)} 分鐘
-                  </p>
-                </section>
-              </div>
+              <footer className="daily-footer">
+                <button
+                  className="text-button"
+                  onClick={() => setModal({ type: "export" })}
+                >
+                  匯出今日紀錄
+                </button>
+                <span className="save-status" role="status">
+                  {saveStatus === "saved"
+                    ? "已儲存"
+                    : saveStatus === "saving"
+                      ? "儲存中…"
+                      : "尚未儲存"}
+                </span>
+              </footer>
             )}
-          </main>
-          {!focusMode && (
-            <footer className="daily-footer">
-              <button
-                className="text-button"
-                onClick={() => setModal({ type: "export" })}
-              >
-                匯出今日紀錄
-              </button>
-              <span className="save-status" role="status">
-                {saveStatus === "saved"
-                  ? "已儲存"
-                  : saveStatus === "saving"
-                    ? "儲存中…"
-                    : "尚未儲存"}
-              </span>
-            </footer>
-          )}
-        </>
-      ) : view === "board" ? (
-        <Board
-          openStudio={openStudio}
-          {...{ data, send, now, setModal }}
-          onOpenProject={(project) => {
-            setFocusMode(false);
-            setTab("tasks");
-            navigate("today", project);
-          }}
-        />
-      ) : view === "library" ? (
-        <Library
-          key={libraryTarget.revision}
-          initialId={libraryTarget.id}
-          initialProject={libraryProject}
-          {...{ data, send, now, saveStatus }}
-        />
-      ) : view === "cycle" ? (
-        <CycleStats data={data} now={now} />
-      ) : view === "reports" ? (
-        <Reports data={data} now={now} send={send} />
-      ) : (
-        <History data={data} now={now} />
-      )}
-      <div className={`toast ${toast ? "visible" : ""}`} role="status">
-        {toast}
-      </div>
-      {modal && (
-        <Modal
-          key={modal.type}
-          title={
-            {
-              sessions: modal.project + " · 開發連線",
-              azure: "Azure DevOps 工作項目",
-              search: "搜尋工作區",
-              task: "新增任務",
-              editTask: "編輯任務",
-              capture: "快速記下",
-              schedule: "編輯想法",
-              record: "項目紀錄",
-              planner: "拆解計畫",
-              reminders: "到期提醒",
-              finish: "完成這件事",
-              pause: "已暫停，喘口氣。",
-              settings: "偏好設定",
-              projects: "專案與類別",
-              export: "今日紀錄",
-              prompt: "把想法整理成任務",
-              deleteIdea: "刪除這則紀錄？",
-            }[modal.type]
-          }
-          onClose={close}
-          wide={["export", "prompt"].includes(modal.type)}
-        >
-          {modal.type === "sessions" && (
-            <ProjectSessions {...{ data, send }} project={modal.project} />
-          )}
-          {modal.type === "azure" && (
-            <AzureDialog
-              {...{ data, send }}
-              taskId={modal.taskId}
-              setBusy={setLinkBusy}
-            />
-          )}
-          {modal.type === "search" && (
-            <Search {...{ data, navigate, send, setModal }} onClose={close} />
-          )}
-          {(modal.type === "task" || modal.type === "editTask") && (
-            <TaskForm
-              projects={data.projects}
-              kinds={data.kinds}
-              initialProject={modal.project || data.newTaskProj}
-              task={data.tasks.find((t) => t.id === modal.id)}
-              onClose={close}
-              onSave={(values) => {
-                send(
-                  modal.type === "editTask"
-                    ? { type: "updateTask", id: modal.id, patch: values }
-                    : { type: "addTask", ...values },
-                );
-                close();
-              }}
-            />
-          )}
-          {(modal.type === "capture" || modal.type === "schedule") && (
-            <CaptureForm
-              initialProject={modal.project || "未分類"}
-              data={data}
-              idea={data.ideas.find((i) => i.id === modal.id)}
-              draft={captureDraft}
-              setDraft={setCaptureDraft}
-              onSave={(idea) => {
-                send(
-                  modal.type === "schedule"
-                    ? {
-                        type: "ideaSchedule",
-                        id: modal.id,
-                        patch: idea,
-                      }
-                    : { type: "capture", idea },
-                );
-                if (modal.type === "capture") setCaptureDraft("");
-                close();
-                setToast(
-                  modal.type === "schedule"
-                    ? "想法已更新。"
-                    : "記下了，回到眼前的事。",
-                );
-              }}
-            />
-          )}
-          {modal.type === "finish" &&
-            data.tasks.some((t) => t.id === modal.id) && (
-              <FinishForm
+          </>
+        ) : view === "board" ? (
+          <Board
+            openStudio={openStudio}
+            {...{ data, send, now, setModal }}
+            onOpenProject={(project) => {
+              setFocusMode(false);
+              setTab("tasks");
+              navigate("today", project);
+            }}
+          />
+        ) : view === "library" ? (
+          <Library
+            key={libraryTarget.revision}
+            initialId={libraryTarget.id}
+            initialProject={libraryProject}
+            {...{ data, send, now, saveStatus }}
+          />
+        ) : view === "cycle" ? (
+          <CycleStats data={data} now={now} />
+        ) : view === "reports" ? (
+          <Reports data={data} now={now} send={send} />
+        ) : (
+          <History data={data} now={now} />
+        )}
+        <div className={`toast ${toast ? "visible" : ""}`} role="status">
+          {toast}
+        </div>
+        {modal && (
+          <Modal
+            key={modal.type}
+            title={
+              {
+                sessions: modal.project + " · 開發連線",
+                azure: "Azure DevOps 工作項目",
+                search: "搜尋工作區",
+                task: "新增任務",
+                editTask: "編輯任務",
+                capture: "快速記下",
+                schedule: "編輯想法",
+                record: "項目紀錄",
+                planner: "拆解計畫",
+                reminders: "到期提醒",
+                finish: "完成這件事",
+                pause: "已暫停，喘口氣。",
+                settings: "偏好設定",
+                projects: "專案與類別",
+                export: "今日紀錄",
+                prompt: "把想法整理成任務",
+                deleteIdea: "刪除這則紀錄？",
+              }[modal.type]
+            }
+            onClose={close}
+            wide={["export", "prompt"].includes(modal.type)}
+          >
+            {modal.type === "sessions" && (
+              <ProjectSessions {...{ data, send }} project={modal.project} />
+            )}
+            {modal.type === "azure" && (
+              <AzureDialog
+                {...{ data, send }}
+                taskId={modal.taskId}
+                setBusy={setLinkBusy}
+              />
+            )}
+            {modal.type === "search" && (
+              <Search {...{ data, navigate, send, setModal }} onClose={close} />
+            )}
+            {(modal.type === "task" || modal.type === "editTask") && (
+              <TaskForm
+                projects={data.projects}
+                kinds={data.kinds}
+                initialProject={modal.project || data.newTaskProj}
                 task={data.tasks.find((t) => t.id === modal.id)}
-                elapsed={modal.id === data.currentId ? live : 0}
-                onSave={(summary, adjust) => {
-                  send({ type: "complete", id: modal.id, summary, adjust });
+                onClose={close}
+                onSave={(values) => {
+                  send(
+                    modal.type === "editTask"
+                      ? { type: "updateTask", id: modal.id, patch: values }
+                      : { type: "addTask", ...values },
+                  );
+                  close();
+                }}
+              />
+            )}
+            {(modal.type === "capture" || modal.type === "schedule") && (
+              <CaptureForm
+                initialProject={modal.project || "未分類"}
+                data={data}
+                idea={data.ideas.find((i) => i.id === modal.id)}
+                draft={captureDraft}
+                setDraft={setCaptureDraft}
+                onSave={(idea) => {
+                  send(
+                    modal.type === "schedule"
+                      ? {
+                          type: "ideaSchedule",
+                          id: modal.id,
+                          patch: idea,
+                        }
+                      : { type: "capture", idea },
+                  );
+                  if (modal.type === "capture") setCaptureDraft("");
                   close();
                   setToast(
-                    dataRef.current.currentId
-                      ? "已完成，下一項任務已選好，準備好再開始。"
-                      : "待辦已全部完成。",
+                    modal.type === "schedule"
+                      ? "想法已更新。"
+                      : "記下了，回到眼前的事。",
                   );
                 }}
               />
             )}
-          {modal.type === "pause" && (
-            <>
-              <p className="dialog-intro">想記下原因嗎？可以直接略過。</p>
-              <div className="reason-options">
-                {["會議", "訊息回覆", "被打斷", "分心了", "休息", "換任務"].map(
-                  (reason) => (
+            {modal.type === "finish" &&
+              data.tasks.some((t) => t.id === modal.id) && (
+                <FinishForm
+                  task={data.tasks.find((t) => t.id === modal.id)}
+                  elapsed={modal.id === data.currentId ? live : 0}
+                  onSave={(summary, adjust) => {
+                    send({ type: "complete", id: modal.id, summary, adjust });
+                    close();
+                    setToast(
+                      dataRef.current.currentId
+                        ? "已完成，下一項任務已選好，準備好再開始。"
+                        : "待辦已全部完成。",
+                    );
+                  }}
+                />
+              )}
+            {modal.type === "pause" && (
+              <>
+                <p className="dialog-intro">想記下原因嗎？可以直接略過。</p>
+                <div className="reason-options">
+                  {[
+                    "會議",
+                    "訊息回覆",
+                    "被打斷",
+                    "分心了",
+                    "休息",
+                    "換任務",
+                  ].map((reason) => (
                     <button
                       key={reason}
                       className="secondary"
@@ -1392,162 +1410,162 @@ export default function App() {
                     >
                       {reason}
                     </button>
-                  ),
+                  ))}
+                </div>
+                <div className="dialog-actions">
+                  <button className="text-button" onClick={close}>
+                    略過
+                  </button>
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      send({ type: "break" });
+                      close();
+                    }}
+                  >
+                    休息 {data.settings.breakMinutes} 分鐘
+                  </button>
+                </div>
+              </>
+            )}
+            {modal.type === "deleteIdea" && (
+              <>
+                <p className="dialog-intro">
+                  {data.ideas.find((i) => i.id === modal.id)?.text}
+                </p>
+                <p className="help">
+                  刪除後無法復原；也可以關閉視窗，把它留在已處理中。
+                </p>
+                <div className="dialog-actions">
+                  <button className="secondary" onClick={close}>
+                    保留
+                  </button>
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      send({ type: "ideaRemove", id: modal.id });
+                      close();
+                    }}
+                  >
+                    刪除紀錄
+                  </button>
+                </div>
+              </>
+            )}
+            {modal.type === "planner" && (
+              <Planner
+                data={data}
+                send={send}
+                task={data.tasks.find((t) => t.id === modal.taskId)}
+                idea={data.ideas.find((i) => i.id === modal.ideaId)}
+                onClose={() => {
+                  if (modal.ideaId) setTab("tasks");
+                  close();
+                }}
+              />
+            )}
+            {modal.type === "record" && (
+              <div className="record">
+                <h2>{modal.item.title || modal.item.text}</h2>
+                <Metadata item={modal.item} />
+                <Artifacts task={modal.item} />
+                {modal.item.steps?.map((s, i) => (
+                  <p key={i}>
+                    {s.done ? "✓" : "○"} {s.text}
+                  </p>
+                ))}
+                <p>{modal.item.note}</p>
+                <p>{modal.item.summary}</p>
+                <p>{modal.item.adjust}</p>
+                {modal.item.completedAt && (
+                  <p>
+                    完成於{" "}
+                    {new Date(modal.item.completedAt).toLocaleString("zh-TW")}
+                  </p>
                 )}
               </div>
-              <div className="dialog-actions">
-                <button className="text-button" onClick={close}>
-                  略過
-                </button>
-                <button
-                  className="primary"
-                  onClick={() => {
-                    send({ type: "break" });
-                    close();
-                  }}
-                >
-                  休息 {data.settings.breakMinutes} 分鐘
-                </button>
-              </div>
-            </>
-          )}
-          {modal.type === "deleteIdea" && (
-            <>
-              <p className="dialog-intro">
-                {data.ideas.find((i) => i.id === modal.id)?.text}
-              </p>
-              <p className="help">
-                刪除後無法復原；也可以關閉視窗，把它留在已處理中。
-              </p>
-              <div className="dialog-actions">
-                <button className="secondary" onClick={close}>
-                  保留
-                </button>
-                <button
-                  className="primary"
-                  onClick={() => {
-                    send({ type: "ideaRemove", id: modal.id });
-                    close();
-                  }}
-                >
-                  刪除紀錄
-                </button>
-              </div>
-            </>
-          )}
-          {modal.type === "planner" && (
-            <Planner
-              data={data}
-              send={send}
-              task={data.tasks.find((t) => t.id === modal.taskId)}
-              idea={data.ideas.find((i) => i.id === modal.ideaId)}
-              onClose={() => {
-                if (modal.ideaId) setTab("tasks");
-                close();
-              }}
-            />
-          )}
-          {modal.type === "record" && (
-            <div className="record">
-              <h2>{modal.item.title || modal.item.text}</h2>
-              <Metadata item={modal.item} />
-              <Artifacts task={modal.item} />
-              {modal.item.steps?.map((s, i) => (
-                <p key={i}>
-                  {s.done ? "✓" : "○"} {s.text}
-                </p>
+            )}
+            {modal.type === "reminders" &&
+              (!reminders.length ? (
+                <p>目前沒有到期的提醒。</p>
+              ) : (
+                reminders.map((item) => {
+                  const kind = due.includes(item) ? "idea" : "task";
+                  return (
+                    <article key={kind + item.id} className="idea-item">
+                      <p>{item.title || item.text}</p>
+                      <div className="idea-actions">
+                        <button
+                          className="text-button"
+                          onClick={() =>
+                            setModal({
+                              type: kind === "idea" ? "schedule" : "editTask",
+                              id: item.id,
+                            })
+                          }
+                        >
+                          編輯
+                        </button>
+                        <button
+                          className="text-button"
+                          onClick={() =>
+                            send({ type: kind + "Snooze", id: item.id })
+                          }
+                        >
+                          10 分後
+                        </button>
+                        <button
+                          className="text-button"
+                          onClick={() =>
+                            send({ type: kind + "Dismiss", id: item.id })
+                          }
+                        >
+                          關閉提醒
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })
               ))}
-              <p>{modal.item.note}</p>
-              <p>{modal.item.summary}</p>
-              <p>{modal.item.adjust}</p>
-              {modal.item.completedAt && (
-                <p>
-                  完成於{" "}
-                  {new Date(modal.item.completedAt).toLocaleString("zh-TW")}
-                </p>
-              )}
-            </div>
-          )}
-          {modal.type === "reminders" &&
-            (!reminders.length ? (
-              <p>目前沒有到期的提醒。</p>
-            ) : (
-              reminders.map((item) => {
-                const kind = due.includes(item) ? "idea" : "task";
-                return (
-                  <article key={kind + item.id} className="idea-item">
-                    <p>{item.title || item.text}</p>
-                    <div className="idea-actions">
-                      <button
-                        className="text-button"
-                        onClick={() =>
-                          setModal({
-                            type: kind === "idea" ? "schedule" : "editTask",
-                            id: item.id,
-                          })
-                        }
-                      >
-                        編輯
-                      </button>
-                      <button
-                        className="text-button"
-                        onClick={() =>
-                          send({ type: kind + "Snooze", id: item.id })
-                        }
-                      >
-                        10 分後
-                      </button>
-                      <button
-                        className="text-button"
-                        onClick={() =>
-                          send({ type: kind + "Dismiss", id: item.id })
-                        }
-                      >
-                        關閉提醒
-                      </button>
-                    </div>
-                  </article>
-                );
-              })
-            ))}
-          {modal.type === "settings" && (
-            <Settings data={data} send={send} notice={setToast} />
-          )}
-          {modal.type === "projects" && (
-            <ProjectManager data={data} send={send} />
-          )}
-          {(modal.type === "export" || modal.type === "prompt") && (
-            <>
-              <p className="help">複製後可以直接貼給 AI 整理。</p>
-              <textarea
-                className="export-text"
-                aria-label="可複製文字"
-                readOnly
-                rows={13}
-                value={
-                  modal.type === "export"
-                    ? exportText
-                    : buildIdeaPrompt(modal.text)
-                }
-              />
-              <div className="dialog-actions">
-                <button
-                  className="primary"
-                  onClick={() =>
-                    copy(
-                      modal.type === "export"
-                        ? exportText
-                        : buildIdeaPrompt(modal.text),
-                    )
+            {modal.type === "settings" && (
+              <Settings data={data} send={send} notice={setToast} />
+            )}
+            {modal.type === "projects" && (
+              <ProjectManager data={data} send={send} />
+            )}
+            {(modal.type === "export" || modal.type === "prompt") && (
+              <>
+                <p className="help">複製後可以直接貼給 AI 整理。</p>
+                <textarea
+                  className="export-text"
+                  aria-label="可複製文字"
+                  readOnly
+                  rows={13}
+                  value={
+                    modal.type === "export"
+                      ? exportText
+                      : buildIdeaPrompt(modal.text)
                   }
-                >
-                  {copied ? "已複製" : "複製文字"}
-                </button>
-              </div>
-            </>
-          )}
-        </Modal>
-      )}
+                />
+                <div className="dialog-actions">
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      copy(
+                        modal.type === "export"
+                          ? exportText
+                          : buildIdeaPrompt(modal.text),
+                      )
+                    }
+                  >
+                    {copied ? "已複製" : "複製文字"}
+                  </button>
+                </div>
+              </>
+            )}
+          </Modal>
+        )}
+      </ReviewWatcher>
     </div>
   );
 }
