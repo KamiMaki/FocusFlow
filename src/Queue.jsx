@@ -1,3 +1,4 @@
+import { Resume } from "./Desk.jsx";
 import { LaterButton } from "./Later.jsx";
 import { isDeferred } from "./later.js";
 import { hasReview, repoFor } from "./reviewFlow.js";
@@ -407,6 +408,13 @@ export function Queue({
               </div>
               {confirmSwitch && pending === id && (
                 <div className="queue-confirm">
+                  {data.timer.phase === "focus" && (
+                    <Resume
+                      task={data.tasks.find((t) => t.id === data.currentId)}
+                      send={send}
+                      always
+                    />
+                  )}
                   <p>
                     {data.timer.phase === "break"
                       ? "切換會結束休息。"

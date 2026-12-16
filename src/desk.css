@@ -1,0 +1,146 @@
+.workspace-heading > .desk-modes {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+  background: var(--inset);
+  border: 1px solid var(--line);
+  padding: 3px;
+  border-radius: 12px;
+}
+.workspace-heading .summary ~ .desk-modes {
+  margin-left: 0;
+}
+.desk-modes button {
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 8px 12px;
+  white-space: nowrap;
+}
+.desk-modes button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 5px #12385612;
+  border-color: var(--line);
+}
+.desk-modes button:hover {
+  color: var(--accent);
+  background: var(--hover);
+}
+.focus-column > .resume-add {
+  align-self: flex-start;
+  justify-self: start;
+  color: var(--muted);
+  font-size: 13px;
+  padding: 0 6px;
+  min-height: 24px;
+  gap: 7px;
+}
+.resume-note,
+.resume-note label,
+.resume-note label > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.resume-note label {
+  flex: 1;
+  min-width: 0;
+}
+.resume-note label > span {
+  color: var(--accent);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.resume-note input {
+  min-width: 0;
+  flex: 1;
+  font-size: 14px;
+  background: transparent;
+  border-color: transparent;
+  padding: 8px;
+  text-overflow: ellipsis;
+}
+.resume-note input:focus,
+.resume-note input:hover {
+  border-color: var(--border);
+  background: var(--surface);
+}
+.focus-column > .resume-note,
+.work-note,
+.dialog .resume-note {
+  background: var(--selected);
+  padding: 6px 12px;
+  border-radius: 12px;
+}
+.work-note {
+  padding: 16px;
+}
+.work-note label {
+  display: grid;
+  gap: 10px;
+}
+.work-note input {
+  background: var(--surface);
+  padding: 10px;
+}
+.work-note .resume-note {
+  align-items: flex-start;
+}
+.dialog .resume-note {
+  margin-bottom: 16px;
+}
+@media (min-width: 1151px) and (max-width: 1320px) {
+  .workspace-heading .summary {
+    display: none;
+  }
+  .workspace-heading > div:first-child {
+    margin-right: auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell[data-motion="soft"]
+    :is(.desk-modes button, .queue .entry, .resume-note input) {
+    transition:
+      color 0.16s ease,
+      background-color 0.16s ease,
+      box-shadow 0.16s ease;
+  }
+  .app-shell[data-motion="soft"]
+    :is(main, .resume-note, .toast.visible, .step-row input:checked + span) {
+    animation: desk-appear 0.18s ease-out;
+  }
+  .app-shell[data-motion="soft"] .queue .entry:hover {
+    box-shadow: inset 3px 0 var(--accent);
+    background: var(--hover);
+  }
+  @keyframes desk-appear {
+    from {
+      opacity: 0.4;
+      translate: 0 3px;
+    }
+  }
+}
+
+@media (max-width: 850px) {
+  .workspace-heading {
+    flex-wrap: wrap;
+  }
+  .workspace-heading > .desk-modes {
+    flex-shrink: 0;
+  }
+  .morning {
+    flex-wrap: wrap;
+  }
+  .morning-note {
+    width: 100%;
+  }
+  .morning-choices {
+    flex-direction: column;
+  }
+}

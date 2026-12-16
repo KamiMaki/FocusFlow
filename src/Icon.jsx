@@ -1,6 +1,12 @@
 import React from "react";
 export function Icon({ name, size = 20 }) {
   const paths = {
+    help: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.3 12 14m0 2.5v.25" />
+      </>
+    ),
     board: (
       <>
         <rect x="3" y="4" width="18" height="16" rx="3" />

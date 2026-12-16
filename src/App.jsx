@@ -1,3 +1,5 @@
+import { Guide } from "./Guide.jsx";
+import { Modes, Resume } from "./Desk.jsx";
 import { undoFor } from "./undo.js";
 import { QuickEntry } from "./QuickEntry.jsx";
 import { LaterButton, LaterList } from "./Later.jsx";
@@ -10,9 +12,9 @@ import { loadData, createSaver } from "./api.js";
 import { fmtTime, nowHM, buildExport, buildIdeaPrompt } from "./logic.js";
 import {
   normalizeData,
+  advanceTime,
   transition,
   timerElapsed,
-  advanceTime,
   liveFocusSeconds,
   dueIdeas,
   dueTasks,
@@ -38,6 +40,7 @@ import "./dashboard.css";
 import "./workspace.css";
 import "./paper.css";
 import "./scenery.css";
+import "./desk.css";
 
 const isComposing = (e) =>
   e.nativeEvent?.isComposing || e.isComposing || e.keyCode === 229;
@@ -249,6 +252,7 @@ export default function App() {
   const [studio, setStudio] = useState(null);
   const openStudio = (task, page = "plan", match) => {
     setStudio({
+      revision: (studio?.revision || 0) + 1,
       id: task.id,
       page,
       match,
@@ -267,7 +271,10 @@ export default function App() {
     setView(target);
     window.scrollTo(0, 0);
   };
-  const [focusMode, setFocusMode] = useState(false);
+  const [deskMode, setDeskMode] = useState("overview");
+  const focusMode = deskMode === "focus",
+    working = deskMode === "work",
+    overview = deskMode === "overview";
   const [linkBusy, setLinkBusy] = useState(false);
   const [modal, setModal] = useState(null);
   const [undo, setUndo] = useState(null);
@@ -349,6 +356,16 @@ export default function App() {
       }
     };
     const shortcut = (e) => {
+      if (
+        e.key === "F1" &&
+        !e.repeat &&
+        dataRef.current &&
+        !document.querySelector("dialog[open]")
+      ) {
+        e.preventDefault();
+        setModal({ type: "guide" });
+        return;
+      }
       if (
         (e.ctrlKey || e.metaKey) &&
         !e.altKey &&
@@ -648,7 +665,16 @@ export default function App() {
             onClick={() => setModal({ type: "reminders" })}
           >
             <Icon name="bell" />
-            {!quiet && reminders.length > 0 && <i />}
+            {!focusMode && !quiet && reminders.length > 0 && <i />}
+          </button>
+          <button
+            className="icon-button"
+            title="使用教學 (F1)"
+            aria-label="使用教學"
+            aria-keyshortcuts="F1"
+            onClick={() => setModal({ type: "guide" })}
+          >
+            <Icon name="help" />
           </button>
           <button
             className="icon-button"
@@ -703,7 +729,7 @@ export default function App() {
         />
         {reading ? (
           <Studio
-            key={JSON.stringify([reading.id, studio.match])}
+            key={JSON.stringify([reading.id, studio.revision])}
             match={studio.match}
             {...{ data, send, saveStatus }}
             task={reading}
@@ -726,14 +752,14 @@ export default function App() {
                   })}
                 </span>
               </div>
-              {!focusMode && (
+              {overview && (
                 <span className="summary">
                   待辦 <b>{data.tasks.length - completed.length} 件</b>　已專注{" "}
                   <b>{minutes(plan.spent * 60)}</b>　完成{" "}
                   <b>{completed.length} 件</b>
                 </span>
               )}
-              {!focusMode && (
+              {overview && (
                 <>
                   {!isRunning && (
                     <button
@@ -754,22 +780,15 @@ export default function App() {
                   </button>
                 </>
               )}
-              <button
-                className="secondary focus-toggle"
-                aria-pressed={focusMode}
-                onClick={() => setFocusMode(!focusMode)}
-              >
-                <Icon name="focus" />
-                {focusMode ? "回到總覽" : "專注模式"}
-              </button>
+              <Modes mode={deskMode} setMode={setDeskMode} />
             </div>
-            {!focusMode && (
+            {overview && (
               <Morning
                 {...{ data, now, send, expanded, openStudio }}
                 toggle={toggleBrief}
               />
             )}
-            {!quiet && reminders.length > 0 && (
+            {!focusMode && !quiet && reminders.length > 0 && (
               <div className="reminder-banner" role="status">
                 <Icon name="bell" />
                 <span>{reminders.length} 件事到了提醒時間</span>
@@ -784,6 +803,7 @@ export default function App() {
             <main
               id="main-content"
               tabIndex={-1}
+              data-desk={deskMode}
               className={`workspace ${focusMode ? "focus-only" : ""}`}
             >
               <section className="focus-column" aria-label="當前專注">
@@ -984,7 +1004,7 @@ export default function App() {
                       </>
                     )}
                   </div>
-                  {current && !isBreak && (
+                  {current && !isBreak && (!focusMode || nextStep) && (
                     <div className="next-action">
                       {nextStep ? (
                         <button
@@ -1019,7 +1039,10 @@ export default function App() {
                     </div>
                   )}
                 </section>
-                {current && !isBreak && (current.cycle || focusMode) && (
+                {overview && current && !isBreak && (
+                  <Resume key={current.id} task={current} send={send} />
+                )}
+                {current && !isBreak && current.cycle && !focusMode && (
                   <div className="work-tools">
                     <Cycle data={data} send={send} now={now} task={current} />
                   </div>
@@ -1117,7 +1140,7 @@ export default function App() {
                     now,
                   }}
                 />
-                {current && (
+                {current && !focusMode && (
                   <section className="panel next-step">
                     <div className="panel-heading">
                       <Icon name="tasks" size={19} />
@@ -1216,10 +1239,10 @@ export default function App() {
                     ))}
                   </section>
                 )}
-                {!focusMode && (
+                {overview && (
                   <NoteArea data={data} current={current} send={send} />
                 )}
-                {!focusMode && (
+                {overview && (
                   <details className="panel interruption-panel">
                     <summary>
                       今日中斷紀錄{" "}
@@ -1248,31 +1271,56 @@ export default function App() {
                   <Ready {...{ data, send }} open={openStudio} />
                   <LaterList {...{ data, send, now, quiet }} />
                   <Parallel {...{ data, send, now }} />
-                  <Queue
-                    key={tab}
-                    initialProject={libraryProject}
-                    openStudio={openStudio}
-                    {...{ data, send, setModal, tab, setTab, now, quiet }}
-                  />
-                  <section className="panel budget">
-                    <div>
-                      <h2>今日專注目標</h2>
+                  {working && (
+                    <>
+                      {current && (
+                        <section className="panel work-note">
+                          <Resume
+                            key={current.id}
+                            task={current}
+                            send={send}
+                            always
+                          />
+                        </section>
+                      )}
+                      <NoteArea data={data} current={current} send={send} />
                       <button
-                        className="text-button"
-                        onClick={() => setModal({ type: "settings" })}
+                        className="secondary"
+                        onClick={() => setDeskMode("overview")}
                       >
-                        {Math.round(plan.spent)} / {plan.budget} 分鐘
+                        查看全部待辦
                       </button>
-                    </div>
-                    <progress
-                      aria-label="今日投入"
-                      max={plan.budget}
-                      value={Math.min(plan.spent, plan.budget)}
-                    />
-                    <p className="help">
-                      全部待辦尚需約 {Math.ceil(plan.remaining)} 分鐘
-                    </p>
-                  </section>
+                    </>
+                  )}
+                  {overview && (
+                    <>
+                      <Queue
+                        key={tab}
+                        initialProject={libraryProject}
+                        openStudio={openStudio}
+                        {...{ data, send, setModal, tab, setTab, now, quiet }}
+                      />
+                      <section className="panel budget">
+                        <div>
+                          <h2>今日專注目標</h2>
+                          <button
+                            className="text-button"
+                            onClick={() => setModal({ type: "settings" })}
+                          >
+                            {Math.round(plan.spent)} / {plan.budget} 分鐘
+                          </button>
+                        </div>
+                        <progress
+                          aria-label="今日投入"
+                          max={plan.budget}
+                          value={Math.min(plan.spent, plan.budget)}
+                        />
+                        <p className="help">
+                          全部待辦尚需約 {Math.ceil(plan.remaining)} 分鐘
+                        </p>
+                      </section>
+                    </>
+                  )}
                 </div>
               )}
             </main>
@@ -1299,7 +1347,7 @@ export default function App() {
             openStudio={openStudio}
             {...{ data, send, now, setModal }}
             onOpenProject={(project) => {
-              setFocusMode(false);
+              setDeskMode("overview");
               setTab("tasks");
               navigate("today", project);
             }}
@@ -1341,6 +1389,7 @@ export default function App() {
             key={modal.type}
             title={
               {
+                guide: "使用教學",
                 closing: "收工整理",
                 sessions: modal.project + " · 開發連線",
                 azure: "Azure DevOps 工作項目",
@@ -1362,8 +1411,31 @@ export default function App() {
               }[modal.type]
             }
             onClose={close}
-            wide={["export", "prompt"].includes(modal.type)}
+            wide={["guide", "export", "prompt"].includes(modal.type)}
           >
+            {modal.type === "guide" && (
+              <Guide
+                data={data}
+                go={(target) => {
+                  if (
+                    [
+                      "projects",
+                      "settings",
+                      "capture",
+                      "closing",
+                      "search",
+                      "task",
+                    ].includes(target)
+                  )
+                    return setModal({ type: target });
+                  close();
+                  if (["plan", "review"].includes(target) && current)
+                    return openStudio(current, target);
+                  if (target === "today") setDeskMode("overview");
+                  navigate(target);
+                }}
+              />
+            )}
             {modal.type === "closing" && (
               <Closing
                 {...{ data, now, send }}
@@ -1446,6 +1518,7 @@ export default function App() {
               )}
             {modal.type === "pause" && (
               <>
+                <Resume task={current} send={send} always />
                 <p className="dialog-intro">想記下原因嗎？可以直接略過。</p>
                 <div className="reason-options">
                   {[
