@@ -1,3 +1,4 @@
+import { isDeferred } from "./later.js";
 import { computeToday, todayKey } from "./logic.js";
 import { isWaiting, liveFocusSeconds } from "./model.js";
 import { orderedTasks } from "./ordering.js";
@@ -32,7 +33,9 @@ function carriedTask(data, queue) {
 
 export function daybook(data, now = Date.now()) {
   const date = todayKey(new Date(now));
-  const queue = orderedTasks(data, now).filter((task) => !isWaiting(task));
+  const queue = orderedTasks(data, now).filter(
+    (task) => !isWaiting(task) && !isDeferred(task, now),
+  );
   const last = carriedTask(data, queue);
   const reasons = [
     "已逾期",

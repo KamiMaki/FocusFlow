@@ -1,3 +1,4 @@
+import { dueFollow, isDeferred } from "./later.js";
 import { repoFor } from "./reviewFlow.js";
 import { todayKey, nowHM, applyRollover } from "./logic.js";
 import { finishCycle, focusAt, moveCycle } from "./cycle.js";
@@ -39,7 +40,7 @@ export function isWaiting(task) {
 }
 
 function nextTaskId(data, now) {
-  const queue = orderedTasks(data, now);
+  const queue = orderedTasks(data, now).filter((t) => !isDeferred(t, now));
   return (queue.find((task) => !isWaiting(task)) ?? queue[0])?.id ?? null;
 }
 
@@ -232,7 +233,9 @@ export function advanceTime(data, now = Date.now()) {
     const id = next.currentId;
     if (timer.phase === "focus") next = commitFocus(next, at);
     next = applyRollover(next, todayKey(boundary));
-    next.currentId = next.tasks.some((t) => t.id === id) ? id : next.currentId;
+    next.currentId = next.tasks.some((t) => t.id === id && !isDeferred(t, at))
+      ? id
+      : nextTaskId(next, at);
     // Only carry a timer when it still belongs to a carried task (or a break).
     if (timer.phase === "focus") {
       next.timer = {
@@ -265,7 +268,29 @@ export function dueIdeas(data, now = Date.now()) {
 }
 
 export function dueTasks(data, now = Date.now()) {
-  return dueItems(data.tasks, now);
+  const regular = dueItems(data.tasks, now).filter(
+    (t) => !isDeferred(t, now) && !(t.later?.alertAt > now),
+  );
+  for (const task of data.tasks) {
+    const info = dueFollow(task, now);
+    if (!info) continue;
+    const index = regular.indexOf(task);
+    const alert = {
+      ...task,
+      title:
+        (info.aiAt != null
+          ? "追蹤 AI"
+          : info.person
+            ? "追蹤 " + info.person
+            : "稍後處理") +
+        " · " +
+        task.title,
+      notifiedAt: info.notifiedAt,
+    };
+    if (index < 0) regular.push(alert);
+    else regular[index] = alert;
+  }
+  return regular;
 }
 
 function updateSchedule(item, patch) {
@@ -513,6 +538,36 @@ export function transition(input, action, now = Date.now()) {
           i === 0 ? { ...p, reason: action.reason } : p,
         ),
       };
+    case "defer": {
+      const task = data.tasks.find((t) => t.id === action.id && !t.done);
+      if (!task || !Number.isFinite(action.until) || action.until <= now)
+        return data;
+      const aiAt = isWaiting(task) ? task.cycle.entries.at(-1).at : null;
+      const active = task.id === data.currentId && aiAt == null;
+      if (active) data = commitFocus(data, now);
+      const tasks = data.tasks.map((t) =>
+        t.id === action.id
+          ? {
+              ...t,
+              later: {
+                until: action.until,
+                person: action.person?.trim(),
+                aiAt,
+              },
+            }
+          : t,
+      );
+      return {
+        ...data,
+        tasks,
+        ...(active
+          ? {
+              currentId: nextTaskId({ ...data, tasks }, now),
+              timer: data.timer.phase === "focus" ? emptyTimer() : data.timer,
+            }
+          : {}),
+      };
+    }
     case "select": {
       if (
         action.id === data.currentId ||
@@ -520,7 +575,16 @@ export function transition(input, action, now = Date.now()) {
       )
         return data;
       data = releaseBreakReminders(commitFocus(data, now), now);
-      return { ...data, currentId: action.id, timer: emptyTimer() };
+      return {
+        ...data,
+        currentId: action.id,
+        timer: emptyTimer(),
+        tasks: data.tasks.map((t) =>
+          t.id === action.id && t.later && !isWaiting(t)
+            ? { ...t, later: null }
+            : t,
+        ),
+      };
     }
     case "mode": {
       if (action.mode === data.mode) return data;
@@ -629,7 +693,25 @@ export function transition(input, action, now = Date.now()) {
       return {
         ...data,
         tasks: data.tasks.map((task) =>
-          ids.has(task.id) ? { ...task, ...patch } : task,
+          !ids.has(task.id)
+            ? task
+            : dueFollow(task, now)
+              ? {
+                  ...task,
+                  ...(action.type === "taskDismiss" &&
+                  dueItems([task], now).length
+                    ? patch
+                    : {}),
+                  later: {
+                    ...dueFollow(task, now),
+                    ...(action.type === "taskSnooze"
+                      ? { alertAt: now + 600000, notifiedAt: null }
+                      : action.type === "taskNotified"
+                        ? { notifiedAt: now }
+                        : { dismissedAt: now }),
+                  },
+                }
+              : { ...task, ...patch },
         ),
       };
     }
