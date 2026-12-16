@@ -1,0 +1,36 @@
+.smart-entry {
+  flex-wrap: wrap;
+}
+.smart-entry input {
+  min-width: 110px;
+  width: auto;
+}
+.smart-entry .quick-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  flex-basis: 100%;
+  border-top: 1px solid var(--line);
+  padding: 9px 0 1px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.quick-preview span {
+  padding: 4px 9px;
+  background: var(--selected);
+  color: var(--accent);
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.smart-entry .quick-preview button {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 13px;
+}
+.smart-entry .quick-preview button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
