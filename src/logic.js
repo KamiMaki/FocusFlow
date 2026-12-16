@@ -197,7 +197,7 @@ export function applyRollover(data, key = todayKey()) {
   };
   const carried = tasks
     .filter((t) => !t.done)
-    .map((t) => ({ ...t, totalSec: 0 }));
+    .map(({focusSpans, ...t}) => ({ ...t, totalSec: 0 }));
   return {
     ...data,
     activeDate: key,

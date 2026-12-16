@@ -161,8 +161,25 @@ function releaseBreakReminders(data, now) {
   };
 }
 
+function recordSpan(data, now) {
+  const { phase, running, startedAt: at } = data.timer;
+  if (phase !== "focus" || !running || at == null || now <= at) return data;
+  return {
+    ...data,
+    tasks: data.tasks.map((task) =>
+      task.id === data.currentId
+        ? {
+            ...task,
+            focusSpans: [...(task.focusSpans || []), { at, until: now }],
+          }
+        : task,
+    ),
+  };
+}
+
 function commitFocus(data, now) {
   if (data.timer.phase !== "focus") return data;
+  data = recordSpan(data, now);
   const elapsed = timerElapsed(data, now);
   return {
     ...data,
@@ -322,6 +339,11 @@ export function transition(input, action, now = Date.now()) {
   let data = advanceTime(input, now);
   const current = () => data.tasks.find((t) => t.id === data.currentId);
   switch (action.type) {
+    case "dayNote":
+      return {
+        ...data,
+        dayNotes: { ...data.dayNotes, [action.date]: action.note },
+      };
     case "tick":
       return data;
     case "saveReview": {
@@ -461,6 +483,7 @@ export function transition(input, action, now = Date.now()) {
     }
     case "pause": {
       if (!data.timer.running) return data;
+      data = recordSpan(data, now);
       data = releaseBreakReminders(data, now);
       return {
         ...data,
