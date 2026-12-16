@@ -1,0 +1,142 @@
+.day-action {
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.morning,
+.day-total {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid var(--border);
+  background: linear-gradient(110deg, var(--selected), var(--surface) 40%);
+  border-radius: 16px;
+  padding: 13px 16px;
+  margin-bottom: 16px;
+}
+.morning-note {
+  width: 26%;
+  padding-left: 5px;
+  min-width: 0;
+}
+.morning strong,
+.morning small,
+.morning-note span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+.morning-note strong {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--accent);
+  font-size: 14px;
+}
+.morning-note span,
+.morning-choices strong {
+  font-size: 14px;
+  margin-top: 4px;
+}
+.morning small,
+.day-total span,
+.day-close small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.morning-choices {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.morning-choices button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: transparent;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--text);
+  justify-content: flex-start;
+}
+.morning-choices button:hover {
+  background: var(--hover);
+  border-radius: 10px;
+}
+.morning-choices button > span {
+  font-size: 20px;
+  font-weight: 300;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.morning-choices button div {
+  min-width: 0;
+}
+.day-close {
+  display: grid;
+  gap: 17px;
+}
+.day-total {
+  margin: 0;
+  color: var(--accent);
+}
+.day-total span {
+  margin-left: auto;
+}
+.day-close summary {
+  font-size: 14px;
+  cursor: pointer;
+}
+.day-close ul {
+  padding: 0 0 0 16px;
+  margin: 8px 0 0;
+}
+.day-close li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  padding: 5px 0;
+  overflow-wrap: anywhere;
+}
+.day-close small {
+  white-space: nowrap;
+}
+.day-close label {
+  display: grid;
+  gap: 8px;
+}
+.day-close .help,
+.day-close .dialog-actions {
+  margin: 0;
+}
+@media (max-width: 1150px) {
+  .workspace-heading .summary {
+    display: none;
+  }
+  .workspace-heading > div:first-child {
+    margin-right: auto;
+  }
+  .morning-choices button {
+    padding: 8px;
+    gap: 6px;
+  }
+}
+.day-recap {
+  padding: 14px 18px;
+  background: var(--selected);
+  border-radius: 12px;
+  line-height: 1.8;
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.day-recap strong {
+  color: var(--accent);
+}

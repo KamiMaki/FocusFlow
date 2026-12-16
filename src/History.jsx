@@ -40,6 +40,8 @@ export function History({ data, now }) {
     ...data.history,
   ];
   const day = days[Math.min(selected, days.length - 1)];
+  const note =
+    data.dayNotes?.[day.date === "今天" ? data.activeDate : day.date];
   const analytics = computeAnalytics(days);
   const total = (d) => Object.values(d.byProj || {}).reduce((a, b) => a + b, 0);
   return (
@@ -67,6 +69,13 @@ export function History({ data, now }) {
           <h2>{day.date}</h2>
           <span className="muted">專注 {minutes(total(day))}</span>
         </div>
+        {note?.closedAt && (note.next || note.reason) && (
+          <aside className="day-recap">
+            <strong>收工紀錄</strong>
+            {note.reason && <div>未完成的原因 · {note.reason}</div>}
+            {note.next && <div>下次第一步 · {note.next}</div>}
+          </aside>
+        )}
         <FocusTimeline key={day.date} {...{ day, data, now }} />
         {!day.tasks.length && (
           <p className="empty-copy">還沒有紀錄，從一小段專注開始。</p>

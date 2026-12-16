@@ -1,3 +1,4 @@
+import { Morning, Closing } from "./Daybook.jsx";
 import { Studio, Ready, ReviewWatcher } from "./Studio.jsx";
 import { Insights } from "./Insights.jsx";
 import { ProjectSessions } from "./ProjectSessions.jsx";
@@ -481,6 +482,14 @@ export default function App() {
   const focusDone = data.timer.phase === "focusDone";
   const breakDone = data.timer.phase === "breakDone";
   const due = dueIdeas(data, now);
+  const dayNote = data.dayNotes?.[data.activeDate] || {};
+  const expanded = !dayNote.collapsed;
+  const toggleBrief = (visible) =>
+    send({
+      type: "dayNote",
+      date: data.activeDate,
+      note: { ...dayNote, collapsed: !visible },
+    });
   const quiet = isFocusing && data.settings.quietDuringFocus;
   const reminders = [...dueTasks(data, now), ...due];
   const dark = data.settings.theme === "dark";
@@ -701,6 +710,27 @@ export default function App() {
                   <b>{completed.length} 件</b>
                 </span>
               )}
+              {!focusMode && (
+                <>
+                  {!isRunning && (
+                    <button
+                      className="text-button day-action"
+                      aria-expanded={expanded}
+                      onClick={() => toggleBrief(!expanded)}
+                    >
+                      <Icon name="sun" size={16} />
+                      開工摘要
+                    </button>
+                  )}
+                  <button
+                    className="text-button day-action"
+                    onClick={() => setModal({ type: "closing" })}
+                  >
+                    <Icon name="moon" size={16} />
+                    {dayNote.closedAt ? "查看收工紀錄" : "收工整理"}
+                  </button>
+                </>
+              )}
               <button
                 className="secondary focus-toggle"
                 aria-pressed={focusMode}
@@ -710,6 +740,12 @@ export default function App() {
                 {focusMode ? "回到總覽" : "專注模式"}
               </button>
             </div>
+            {!focusMode && (
+              <Morning
+                {...{ data, now, send, expanded, openStudio }}
+                toggle={toggleBrief}
+              />
+            )}
             {!quiet && reminders.length > 0 && (
               <div className="reminder-banner" role="status">
                 <Icon name="bell" />
@@ -1299,6 +1335,7 @@ export default function App() {
             key={modal.type}
             title={
               {
+                closing: "收工整理",
                 sessions: modal.project + " · 開發連線",
                 azure: "Azure DevOps 工作項目",
                 search: "搜尋工作區",
@@ -1321,6 +1358,15 @@ export default function App() {
             onClose={close}
             wide={["export", "prompt"].includes(modal.type)}
           >
+            {modal.type === "closing" && (
+              <Closing
+                {...{ data, now, send }}
+                finish={(confirmed = true) => {
+                  close();
+                  if (confirmed) setToast("已整理今天的工作，辛苦了。");
+                }}
+              />
+            )}
             {modal.type === "sessions" && (
               <ProjectSessions {...{ data, send }} project={modal.project} />
             )}
