@@ -31,3 +31,47 @@ it("stores only active spans across pause, midnight and timeout", () => {
     { at: at + 120000, until: at + 1560000 },
   ]);
 });
+import { timeline } from "./timeline.js";
+it("splits review, communication and parallel AI without guessing older intervals", () => {
+  const day = {
+    date: "2026-12-16",
+    tasks: [
+      {
+        title: "a",
+        focusSpans: [{ at, until: at + 60000 }],
+        cycle: {
+          entries: [
+            { at: at + 30000, stage: "code", until: at + 60000 },
+            { stage: "waiting", at: at + 60000 },
+          ],
+        },
+      },
+      {
+        title: "b",
+        kind: "溝通",
+        focusSpans: [{ at: at + 60000, until: at + 90000 }],
+      },
+      {
+        title: "c",
+        cycle: { entries: [{ stage: "waiting", at: at + 90000 }] },
+      },
+      { title: "d", totalSec: 60 },
+    ],
+  };
+  const { rows } = timeline(day, {}, at + 180000);
+  expect(rows.map((row) => row.seconds)).toEqual([30, 30, 30, 60]);
+  expect(rows[3].spans).toHaveLength(2);
+});
+it("includes the live timer once", () => {
+  const day = { date: "今天", tasks: [{ id: "a" }] };
+  expect(
+    timeline(
+      day,
+      {
+        currentId: "a",
+        timer: { phase: "focus", running: true, startedAt: at },
+      },
+      at + 30000,
+    ).rows[0].seconds,
+  ).toBe(30);
+});

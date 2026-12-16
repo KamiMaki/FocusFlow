@@ -3,6 +3,7 @@ import { computeToday, computeAnalytics } from "./logic.js";
 import { liveFocusSeconds } from "./model.js";
 import { Metadata } from "./Queue.jsx";
 import { Icon } from "./Icon.jsx";
+import { FocusTimeline } from "./FocusTimeline.jsx";
 export const minutes = (sec) => `${Math.round(sec / 60)} 分`;
 export function Artifacts({ task }) {
   if (!task.artifacts?.length) return null;
@@ -66,6 +67,7 @@ export function History({ data, now }) {
           <h2>{day.date}</h2>
           <span className="muted">專注 {minutes(total(day))}</span>
         </div>
+        <FocusTimeline key={day.date} {...{ day, data, now }} />
         {!day.tasks.length && (
           <p className="empty-copy">還沒有紀錄，從一小段專注開始。</p>
         )}
