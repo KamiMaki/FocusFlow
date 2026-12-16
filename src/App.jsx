@@ -1,5 +1,6 @@
+import { undoFor } from "./undo.js";
 import { QuickEntry } from "./QuickEntry.jsx";
-import {LaterButton,LaterList} from "./Later.jsx";
+import { LaterButton, LaterList } from "./Later.jsx";
 import { Morning, Closing } from "./Daybook.jsx";
 import { Studio, Ready, ReviewWatcher } from "./Studio.jsx";
 import { Insights } from "./Insights.jsx";
@@ -268,6 +269,7 @@ export default function App() {
   const [focusMode, setFocusMode] = useState(false);
   const [linkBusy, setLinkBusy] = useState(false);
   const [modal, setModal] = useState(null);
+  const [undo, setUndo] = useState(null);
   const [toast, setToast] = useState("");
   const [captureDraft, setCaptureDraft] = useState("");
   const [tab, setTab] = useState("tasks");
@@ -281,7 +283,15 @@ export default function App() {
   if (!saver.current) saver.current = createSaver(500, setSaveStatus);
   const send = (action) => {
     if (!dataRef.current) return;
-    const next = transition(dataRef.current, action);
+    const before = dataRef.current;
+    const next = transition(before, action);
+    if (next !== before) {
+      const inverse = undoFor(before, action, next);
+      if (inverse) {
+        setUndo(inverse);
+        setToast("");
+      }
+    }
     if (next !== dataRef.current) {
       dataRef.current = next;
       setData(next);
@@ -360,6 +370,11 @@ export default function App() {
       saver.current.flush();
     };
   }, []);
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => setUndo(null), 9000);
+    return () => clearTimeout(timer);
+  }, [undo]);
   useEffect(() => {
     if (!toast) return;
     const id = setTimeout(() => setToast(""), 4500);
@@ -1083,7 +1098,18 @@ export default function App() {
                       </button>
                     </div>
                   )}
-                <QuickEntry {...{quick,setQuick,setCaptureDraft,setToast,setModal,data,send,now}}/>
+                <QuickEntry
+                  {...{
+                    quick,
+                    setQuick,
+                    setCaptureDraft,
+                    setToast,
+                    setModal,
+                    data,
+                    send,
+                    now,
+                  }}
+                />
                 {current && (
                   <section className="panel next-step">
                     <div className="panel-heading">
@@ -1102,7 +1128,7 @@ export default function App() {
                         <Icon name="spark" size={17} />
                         AI 規劃
                       </button>
-                      <LaterButton item={current} {...{data,send,now}}/>
+                      <LaterButton item={current} {...{ data, send, now }} />
                       <WorkItemButton task={current} setModal={setModal} />
                     </div>
                     <form
@@ -1213,7 +1239,7 @@ export default function App() {
               {!focusMode && (
                 <div className="rail">
                   <Ready {...{ data, send }} open={openStudio} />
-                  <LaterList {...{data,send,now,quiet}}/>
+                  <LaterList {...{ data, send, now, quiet }} />
                   <Parallel {...{ data, send, now }} />
                   <Queue
                     key={tab}
@@ -1285,8 +1311,25 @@ export default function App() {
         ) : (
           <History data={data} now={now} />
         )}
-        <div className={`toast ${toast ? "visible" : ""}`} role="status">
-          {toast}
+        <div
+          className={`toast ${toast || undo ? "visible" : ""}`}
+          role="status"
+        >
+          {undo?.message || toast}
+          {undo && (
+            <button
+              className="text-button"
+              style={{ pointerEvents: "auto", marginLeft: 14 }}
+              onClick={() => {
+                const patch = undo.patch(dataRef.current);
+                if (patch) send({ type: "patch", patch });
+                setUndo(null);
+                setToast(patch ? "已復原" : "內容已更新，無法復原這次操作。");
+              }}
+            >
+              復原
+            </button>
+          )}
         </div>
         {modal && (
           <Modal
@@ -1393,11 +1436,6 @@ export default function App() {
                   onSave={(summary, adjust) => {
                     send({ type: "complete", id: modal.id, summary, adjust });
                     close();
-                    setToast(
-                      dataRef.current.currentId
-                        ? "已完成，下一項任務已選好，準備好再開始。"
-                        : "待辦已全部完成。",
-                    );
                   }}
                 />
               )}
