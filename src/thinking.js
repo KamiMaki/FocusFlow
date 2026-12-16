@@ -82,7 +82,7 @@ export function makePrompt(task, question, context) {
 let queue = Promise.resolve();
 const running = new Set();
 export const inFlight = (id) => running.has(id);
-export function discuss(send, request, taskId, question, context) {
+export function discuss(send, request, taskId, question, context, coachPrompt) {
   const data = send({ type: "tick" });
   const task = data.tasks.find((t) => t.id === taskId);
   const model = data.settings.model?.trim();
@@ -95,12 +95,12 @@ export function discuss(send, request, taskId, question, context) {
     return;
   const id = newId();
   const record = { id, question, model, at: Date.now() };
-  const prompt = makePrompt(task, question, context);
+  const prompt = coachPrompt ?? makePrompt(task, question, context);
   running.add(id);
   send({
     type: "updateTask",
     id: taskId,
-    patch: { thoughts: [...(task.thoughts || []), record], questionDraft: "" },
+    patch: { thoughts: [...(task.thoughts || []), record], ...(!coachPrompt && {questionDraft: ""}) },
   });
   const run = async () => {
     let result;
