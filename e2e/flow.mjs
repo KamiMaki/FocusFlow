@@ -16,6 +16,7 @@ try {
     viewport: { width: 1366, height: 900 },
   });
   page.setDefaultTimeout(3500);
+  page.setDefaultNavigationTimeout(25000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   let state = defaultData();
