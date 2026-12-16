@@ -9,3 +9,6 @@ dist/
 /data/*.json
 coverage/
 /.focusflow/reviews/
+/docs/
+/memory/
+/data/*.json.tmp

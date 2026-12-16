@@ -8,9 +8,9 @@ FocusFlow 是本機單人工作台，資料保存在 `data/focusflow.json`。核
 
 ## 從開工到收工
 
-- [開工摘要與收工整理](docs/usage/daybook.md)　接續上次留下的第一步，挑一件開始。收工後可從回顧按日查看。
-- [規劃教練](docs/usage/coach.md)　到「思考與計畫 → 計畫版本」檢查估時和範圍。送出前可以預覽 OpenCode 會收到的內容。
-- [專注時間軸](docs/usage/timeline.md)　在「回顧」區分專注、審查、溝通與等待 AI，並行等待不算入人工投入。
+- 開工摘要與收工整理　接續上次留下的第一步，挑一件開始。收工後可從回顧按日查看。
+- 規劃教練　到「思考與計畫 → 計畫版本」檢查估時和範圍。送出前可以預覽 OpenCode 會收到的內容。
+- 專注時間軸　在「回顧」區分專注、審查、溝通與等待 AI，並行等待不算入人工投入。
 
 ## 日常流程
 
@@ -19,7 +19,7 @@ FocusFlow 是本機單人工作台，資料保存在 `data/focusflow.json`。核
 3. 選一項任務專注執行，逐步打勾，暫停時可記錄原因。頁首可切換天空藍與藍黑。
 4. 透過歷史回顧與工作報表檢視工時及中斷，複製或下載日週報。
 
-[桌面完整流程](docs/usage/workspace.md) · [開發統計](docs/usage/cycle.md) · [專案文件庫](docs/usage/library.md) · [提醒與分類](docs/usage/planning.md) · [模型設定](docs/usage/opencode.md) · [日週報](docs/usage/reports.md)
+使用教學整合在工作區右上角的「使用教學」，支援離線搜尋與快速跳轉。
 
 ## 開始使用
 
@@ -61,5 +61,3 @@ npm run preview
 ## 開發與文件
 
 Vite + React。執行 `npm test` 測試核心邏輯與 OpenCode API，`npm run test:coverage` 檢查核心 JS 覆蓋率，`npm run test:ui` 使用 Chrome 和模擬資料驗證畫面流程。
-
-[工作區架構](docs/technical/workspace.md) · [計時機制](docs/technical/focusflow.md) · [更新紀錄](docs/changelog/2026-12-13-workspace.md)
