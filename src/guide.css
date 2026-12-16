@@ -1,0 +1,80 @@
+.ff-guide .guide-columns {
+  display: grid;
+  grid-template-columns: clamp(140px, 28%, 190px) 1fr;
+  gap: 22px;
+  margin-top: 20px;
+}
+.ff-guide nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: auto;
+  max-height: min(55vh, 500px);
+  padding: 3px 8px 3px 3px;
+  scrollbar-width: thin;
+}
+.ff-guide nav button {
+  flex: none;
+  text-align: left;
+  padding: 10px 12px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ff-guide nav button:hover {
+  background: var(--hover);
+}
+.ff-guide nav button[aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--accent);
+  font-weight: 600;
+}
+.ff-guide article {
+  min-width: 0;
+  line-height: 1.65;
+  font-size: 14px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.ff-guide article h3 {
+  font-size: 21px;
+  margin: 4px 0;
+}
+.ff-guide article small {
+  color: var(--accent);
+  letter-spacing: 0.1em;
+}
+.ff-guide article p {
+  color: var(--muted);
+  margin: 5px 0 16px;
+}
+.ff-guide article ol {
+  list-style: none;
+  padding: 0;
+  counter-reset: guide;
+  margin: 20px 0;
+}
+.ff-guide article li {
+  position: relative;
+  margin: 0 0 14px;
+  padding-left: 33px;
+  counter-increment: guide;
+}
+.ff-guide article li::before {
+  content: counter(guide);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: var(--selected);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
