@@ -1,3 +1,5 @@
+import { QuickEntry } from "./QuickEntry.jsx";
+import {LaterButton,LaterList} from "./Later.jsx";
 import { Morning, Closing } from "./Daybook.jsx";
 import { Studio, Ready, ReviewWatcher } from "./Studio.jsx";
 import { Insights } from "./Insights.jsx";
@@ -10,7 +12,6 @@ import {
   transition,
   timerElapsed,
   liveFocusSeconds,
-  createIdea,
   dueIdeas,
   dueTasks,
   planSummary,
@@ -1082,52 +1083,7 @@ export default function App() {
                       </button>
                     </div>
                   )}
-                <form
-                  className="capture-strip panel"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!quick.trim()) return;
-                    send({
-                      type: "capture",
-                      idea: createIdea(quick, "none", "", data),
-                    });
-                    setQuick("");
-                    setToast("已放進收件匣。");
-                  }}
-                >
-                  <Icon name="ideas" />
-                  <input
-                    aria-label="快速收件"
-                    maxLength={2000}
-                    placeholder="隨手記下想法、待辦或要回覆的事…"
-                    value={quick}
-                    onChange={(e) => setQuick(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && isComposing(e))
-                        e.preventDefault();
-                    }}
-                  />
-                  {quick.trim() ? (
-                    <button className="primary">存入收件匣</button>
-                  ) : (
-                    <kbd>Ctrl ⇧ K</kbd>
-                  )}
-                  <button
-                    className="icon-button"
-                    type="button"
-                    aria-label="設定分類與提醒"
-                    title="設定分類與提醒"
-                    onClick={() => {
-                      if (quick.trim()) {
-                        setCaptureDraft(quick);
-                        setQuick("");
-                      }
-                      setModal({ type: "capture" });
-                    }}
-                  >
-                    <Icon name="bell" size={18} />
-                  </button>
-                </form>
+                <QuickEntry {...{quick,setQuick,setCaptureDraft,setToast,setModal,data,send,now}}/>
                 {current && (
                   <section className="panel next-step">
                     <div className="panel-heading">
@@ -1146,6 +1102,7 @@ export default function App() {
                         <Icon name="spark" size={17} />
                         AI 規劃
                       </button>
+                      <LaterButton item={current} {...{data,send,now}}/>
                       <WorkItemButton task={current} setModal={setModal} />
                     </div>
                     <form
@@ -1256,6 +1213,7 @@ export default function App() {
               {!focusMode && (
                 <div className="rail">
                   <Ready {...{ data, send }} open={openStudio} />
+                  <LaterList {...{data,send,now,quiet}}/>
                   <Parallel {...{ data, send, now }} />
                   <Queue
                     key={tab}
