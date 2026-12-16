@@ -364,6 +364,10 @@ export function transition(input, action, now = Date.now()) {
   let data = advanceTime(input, now);
   const current = () => data.tasks.find((t) => t.id === data.currentId);
   switch (action.type) {
+    case "undo": {
+      const patch = action.undo.patch(data);
+      return patch ? { ...data, ...patch } : data;
+    }
     case "dayNote":
       return {
         ...data,

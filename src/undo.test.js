@@ -55,3 +55,26 @@ it("reverses moves and step removal without restoring a stale snapshot", () => {
     expect(undoFor(data, a, after).patch(after).tasks).toEqual(data.tasks);
   }
 });
+
+it("applies undo after the timer commits, not before", () => {
+  const now = Date.now(),
+    data = seed();
+  data.tasks[0].steps = [{ text: "重試" }];
+  data.timer = {
+    ...data.timer,
+    running: true,
+    startedAt: now - 15000,
+    duration: 15,
+    elapsed: 0,
+  };
+  const action = { type: "updateTask", id: "a", patch: { steps: [] } };
+  const next = transition(data, action, now - 500);
+  const restored = transition(
+    next,
+    { type: "undo", undo: undoFor(data, action, next) },
+    now,
+  );
+  expect(restored.tasks[0].steps).toEqual(data.tasks[0].steps);
+  expect(restored.tasks[0].totalSec).toBe(135);
+  expect(restored.tasks[0].focusSpans).toHaveLength(1);
+});

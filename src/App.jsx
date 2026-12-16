@@ -12,6 +12,7 @@ import {
   normalizeData,
   transition,
   timerElapsed,
+  advanceTime,
   liveFocusSeconds,
   dueIdeas,
   dueTasks,
@@ -283,8 +284,14 @@ export default function App() {
   if (!saver.current) saver.current = createSaver(500, setSaveStatus);
   const send = (action) => {
     if (!dataRef.current) return;
-    const before = dataRef.current;
-    const next = transition(before, action);
+    const stamp = Date.now();
+    const before =
+      action.type === "undo"
+        ? advanceTime(dataRef.current, stamp)
+        : dataRef.current;
+    const next = transition(before, action, stamp);
+    if (action.type === "undo")
+      setToast(next !== before ? "已復原" : "內容已更新，無法復原這次操作。");
     if (next !== before) {
       const inverse = undoFor(before, action, next);
       if (inverse) {
@@ -1321,10 +1328,8 @@ export default function App() {
               className="text-button"
               style={{ pointerEvents: "auto", marginLeft: 14 }}
               onClick={() => {
-                const patch = undo.patch(dataRef.current);
-                if (patch) send({ type: "patch", patch });
+                send({ type: "undo", undo });
                 setUndo(null);
-                setToast(patch ? "已復原" : "內容已更新，無法復原這次操作。");
               }}
             >
               復原
@@ -1485,7 +1490,7 @@ export default function App() {
                   {data.ideas.find((i) => i.id === modal.id)?.text}
                 </p>
                 <p className="help">
-                  刪除後無法復原；也可以關閉視窗，把它留在已處理中。
+                  刪除後有 9 秒可以復原。關閉視窗會把它留在已處理中。
                 </p>
                 <div className="dialog-actions">
                   <button className="secondary" onClick={close}>
