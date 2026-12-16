@@ -134,6 +134,8 @@ function dataApiPlugin() {
 }
 
 export default defineConfig({
+  server: { port: 777 },
+  preview: { port: 777 },
   // dataApiPlugin MUST stay first (known env gotcha: register the persistence
   // middleware ahead of the framework plugin so /api/data is intercepted).
   plugins: [dataApiPlugin(), react()],
