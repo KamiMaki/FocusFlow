@@ -1,3 +1,4 @@
+import { isDeferred } from "./later.js";
 import React, { useEffect, useRef, useState } from "react";
 import { Review, Handoff, refreshCi } from "./Review.jsx";
 import { ProjectSessions } from "./ProjectSessions.jsx";
@@ -284,6 +285,7 @@ export function Ready({ data, open, send }) {
       (t) =>
         !t.done &&
         !isWaiting(t) &&
+        !isDeferred(t, Date.now()) &&
         hasReview(t) &&
         repoFor(data, t) === t.reviewReady.repo,
     )

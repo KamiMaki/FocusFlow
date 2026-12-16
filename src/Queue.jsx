@@ -1,3 +1,5 @@
+import { LaterButton } from "./Later.jsx";
+import { isDeferred } from "./later.js";
 import { hasReview, repoFor } from "./reviewFlow.js";
 import { isWaiting } from "./model.js";
 import React, { useState } from "react";
@@ -83,6 +85,7 @@ export function Queue({
     sort !== "manual";
   const items = ordered.filter(
     (item) =>
+      (ideas || !isDeferred(item, now)) &&
       (!upcoming ||
         (item.id !== data.currentId &&
           !isWaiting(item) &&
@@ -359,6 +362,9 @@ export function Queue({
                     />
                   </span>
                 </button>
+                {!ideas && !done && (
+                  <LaterButton {...{ item, data, send, now }} />
+                )}
                 {!ideas && openStudio && (
                   <button
                     className="icon-button"
@@ -474,7 +480,7 @@ export function Queue({
                   </div>
                 )
               )}
-              {due.includes(item) && (
+              {due.some((d) => d.id === item.id) && (
                 <div className="idea-actions">
                   <Icon name="bell" size={16} />
                   提醒時間到了

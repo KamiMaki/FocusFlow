@@ -33,7 +33,7 @@ export function Morning({ data, now, send, expanded, toggle, openStudio }) {
         {!priorities.length && (
           <small>
             {data.tasks.some((t) => !t.done)
-              ? "待辦都在等待 AI，收到報告後會列在待驗收。"
+              ? "待辦已排到稍後，或正在等待 AI。"
               : "可以先記下想法，或新增一件任務。"}
           </small>
         )}

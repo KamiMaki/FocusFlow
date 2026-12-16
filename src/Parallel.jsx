@@ -1,3 +1,5 @@
+import { LaterButton } from "./Later.jsx";
+import { follow, dueFollow } from "./later.js";
 import React, { useState } from "react";
 import { Icon } from "./Icon.jsx";
 import { isWaiting } from "./model.js";
@@ -23,6 +25,8 @@ export function Parallel({ data, send, now }) {
       </h2>
       <div className="parallel-list">
         {waiting.map((task) => {
+          const track = follow(task);
+          const overdue = !!dueFollow(task, now);
           const confirm =
             timer.running &&
             pending?.id === task.id &&
@@ -37,7 +41,26 @@ export function Parallel({ data, send, now }) {
                     <span title={task.project}>{task.project}</span> · 已等{" "}
                     {duration((now - task.cycle.entries.at(-1).at) / 1000)}
                   </div>
+                  {!track.dismissedAt && (
+                    <span className={"ai-follow" + (overdue ? " overdue" : "")}>
+                      {overdue
+                        ? "已到追蹤時間"
+                        : new Date(track.alertAt ?? track.until).toLocaleString(
+                            "zh-TW",
+                            {
+                              month: "numeric",
+                              day: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              hour12: false,
+                            },
+                          ) + " 追蹤"}
+                    </span>
+                  )}
                 </div>
+                {!confirm && (
+                  <LaterButton item={task} {...{ data, send, now }} />
+                )}
                 {!confirm && (
                   <button
                     className="text-button"

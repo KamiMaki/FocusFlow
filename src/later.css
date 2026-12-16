@@ -1,0 +1,52 @@
+.later-dialog label {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+  font-size: 14px;
+}
+.later-dialog p,
+.later-item div {
+  overflow-wrap: anywhere;
+}
+.later-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 14px 0;
+}
+.later-list {
+  padding: 16px 20px;
+}
+.later-list h2,
+.later-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.later-list h2 {
+  font-size: 16px;
+  color: var(--accent);
+  margin: 0 0 6px;
+}
+.later-item {
+  padding: 9px 0;
+  font-size: 14px;
+}
+.later-item div {
+  flex: 1;
+  min-width: 0;
+}
+.later-item small,
+.parallel-info .ai-follow {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.later-item + .later-item {
+  border-top: 1px solid var(--line);
+}
+.parallel-info .ai-follow.overdue {
+  color: var(--accent);
+  font-weight: 600;
+}
