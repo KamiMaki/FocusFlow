@@ -1,3 +1,4 @@
+import { ReviewQA } from "./ReviewQA.jsx";
 import React, { useEffect, useState, useRef } from "react";
 import { Icon } from "./Icon.jsx";
 import {
@@ -12,12 +13,30 @@ import {
 import { openReader, readerNavigation } from "./readerPosition.js";
 import "./review.css";
 const short = (sha) => sha.slice(0, 8);
-function Patch({ patch, initial }) {
+function Patch({ patch, initial, path, change }) {
+  const [code, setCode] = useState("");
+  function capture(event) {
+    const selection = window.getSelection();
+    const node = event.currentTarget;
+    setCode(
+      selection &&
+        node.contains(selection.anchorNode) &&
+        node.contains(selection.focusNode)
+        ? selection.toString().trimEnd()
+        : "",
+    );
+  }
   const rows = React.useMemo(() => diffRows(patch), [patch]);
   const [raw, setRaw] = useState(initial?.raw ?? false);
   return (
     <>
-      <pre className="ff-patch" tabIndex={0} data-raw={raw}>
+      <pre
+        onMouseUp={capture}
+        onKeyUp={capture}
+        className="ff-patch"
+        tabIndex={0}
+        data-raw={raw}
+      >
         {raw
           ? patch
           : rows.map((line, i) => (
@@ -33,7 +52,24 @@ function Patch({ patch, initial }) {
               </span>
             ))}
       </pre>
-      <button className="text-button ff-raw" onClick={() => setRaw(!raw)}>
+      {code.trim() && (
+        <button
+          className="text-button"
+          onClick={() => {
+            change({ path, code });
+            setCode("");
+          }}
+        >
+          詢問選取片段
+        </button>
+      )}
+      <button
+        className="text-button ff-raw"
+        onClick={() => {
+          setRaw(!raw);
+          setCode("");
+        }}
+      >
         {raw ? "顯示行號" : "原始差異"}
       </button>
     </>
@@ -41,6 +77,9 @@ function Patch({ patch, initial }) {
 }
 function Unit({
   unit,
+  task,
+  model,
+  send,
   index,
   files,
   pair,
@@ -50,6 +89,7 @@ function Unit({
   select,
   count,
 }) {
+  const [selection, change] = useState(undefined);
   const [patch, setPatch] = useState(null);
   const [initial] = useState(() => bookmark.position(unit.sha));
   const [wrap, setWrap] = useState(initial.wrap);
@@ -153,6 +193,12 @@ function Unit({
           {seen ? "撤回這筆同意" : "這筆看過了"}
         </button>
       </div>
+      <progress
+        className="ff-reading-progress"
+        aria-label="提交閱讀位置"
+        max={count}
+        value={index + 1}
+      />
       <h2>{unit.title}</h2>
       <dl>
         <dt>改了什麼</dt>
@@ -160,6 +206,7 @@ function Unit({
         <dt>為什麼</dt>
         <dd>{unit.why}</dd>
       </dl>
+      <ReviewQA {...{ task, unit, pair, send, model, selection, change }} />
       <div className="ff-line">
         <h3>程式碼差異</h3>
         <div className="ff-patch-tools">
@@ -211,7 +258,12 @@ function Unit({
                 )}
               </small>
             </summary>
-            <Patch patch={patch[f.i]} initial={initial.files[i]} />
+            <Patch
+              path={f.path}
+              change={change}
+              patch={patch[f.i]}
+              initial={initial.files[i]}
+            />
           </details>
         ))}
     </section>
@@ -614,7 +666,18 @@ function Report({ context, task, send, data, saveStatus, reload, setPushing }) {
         <Unit
           key={unit.sha}
           files={filesBySha[unit.sha]}
-          {...{ index, unit, pair, approve, seen, bookmark, select }}
+          model={data.settings.model}
+          {...{
+            task,
+            send,
+            index,
+            unit,
+            pair,
+            approve,
+            seen,
+            bookmark,
+            select,
+          }}
           count={report.units.length}
         />
         <section ref={end} className="panel ff-verdict">
