@@ -100,7 +100,10 @@ export function discuss(send, request, taskId, question, context, coachPrompt) {
   send({
     type: "updateTask",
     id: taskId,
-    patch: { thoughts: [...(task.thoughts || []), record], ...(!coachPrompt && {questionDraft: ""}) },
+    patch: {
+      thoughts: [...(task.thoughts || []), record],
+      ...(!coachPrompt && { questionDraft: "" }),
+    },
   });
   const run = async () => {
     let result;

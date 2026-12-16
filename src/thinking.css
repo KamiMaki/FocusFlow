@@ -99,3 +99,19 @@
 .thinking .think-memory article {
   margin-top: 8px;
 }
+.plan-coach {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 14px;
+  background: linear-gradient(115deg, var(--selected), var(--inset));
+  border: 1px solid var(--line);
+}
+.plan-coach .think-row > span {
+  color: var(--accent);
+  font-weight: 600;
+}
+.plan-coach label {
+  font-size: 14px;
+}

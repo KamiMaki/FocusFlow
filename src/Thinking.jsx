@@ -10,6 +10,7 @@ import {
   splitPreview,
 } from "./thinking.js";
 import "./thinking.css";
+import { coach } from "./coach.js";
 
 export function Thinking(props) {
   return <Workspace key={props.task.id} {...props} />;
@@ -43,6 +44,9 @@ function Workspace({ match, task, data, send, now = Date.now() }) {
   const split = splitPreview(data, task, splitText);
   const draft = task.planDraft ?? active?.text ?? "";
   const estimate = task.estimateDraft ?? "";
+  const [includeStats, setIncludeStats] = useState(false);
+  const advice =
+    view === "plan" ? coach(task, memory, draft, estimate, includeStats) : null;
   const latest = thoughts.at(-1);
   const waiting = inFlight(latest?.id);
   const patch = (patch) => send({ type: "updateTask", id: task.id, patch });
@@ -318,6 +322,59 @@ function Workspace({ match, task, data, send, now = Date.now() }) {
               儲存新版本
             </button>
           </div>
+          <section className="plan-coach" aria-label="規劃教練">
+            <div className="think-row">
+              <strong>規劃教練</strong>
+              <span>{advice.status}</span>
+              {memory.median !== null && (
+                <small>
+                  {memory.cases.length} 件相似任務 · 人工中位數 {memory.median}{" "}
+                  分
+                </small>
+              )}
+            </div>
+            <p>{advice.tip}</p>
+            <small>送出任務標題、計畫草稿與填寫的估時。不含其他對話。</small>
+            <div className="think-row">
+              {memory.median !== null && (
+                <label className="think-row">
+                  <input
+                    type="checkbox"
+                    checked={includeStats}
+                    onChange={(e) => setIncludeStats(e.target.checked)}
+                  />
+                  附上相似工時統計
+                </label>
+              )}
+              <button
+                type="button"
+                className="secondary"
+                disabled={!model || waiting || !draft.trim() || !advice.valid}
+                onClick={() => {
+                  discuss(
+                    send,
+                    request,
+                    task.id,
+                    advice.question,
+                    undefined,
+                    advice.prompt,
+                  );
+                  setIncludeStats(false);
+                  setView("ask");
+                }}
+              >
+                請 OpenCode 檢查計畫
+              </button>
+            </div>
+            {!model ? (
+              <small>可在偏好設定選擇模型。上方建議由本機計算。</small>
+            ) : (
+              <details>
+                <summary>預覽給 {model} 的內容</summary>
+                <pre>{advice.prompt}</pre>
+              </details>
+            )}
+          </section>
           {versions.length > 0 && (
             <small>確認後保留原有步驟。有填估時才會調整任務預算。</small>
           )}
