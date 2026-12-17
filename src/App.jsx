@@ -265,6 +265,7 @@ export default function App() {
     window.scrollTo(0, 0);
   };
   const [view, setView] = useState("today");
+  const [queueRevision, resetQueue] = useState(0);
   const [libraryProject, setLibraryProject] = useState("");
   const [libraryTarget, setLibraryTarget] = useState({ id: null, revision: 0 });
   const navigate = (target, project = "", id = null) => {
@@ -915,11 +916,47 @@ export default function App() {
                                   : "專注計時"
                             }
                           >
-                            {focusDone
-                              ? "辛苦了。"
-                              : breakDone
-                                ? "準備好了嗎？"
-                                : timerDisplay}
+                            {focusDone ? (
+                              "辛苦了。"
+                            ) : breakDone ? (
+                              "準備好了嗎？"
+                            ) : (
+                              <>
+                                {focusMode &&
+                                  (data.mode === "pomodoro" || isBreak) && (
+                                    <svg
+                                      className="focus-dial"
+                                      viewBox="0 0 100 100"
+                                      aria-hidden="true"
+                                    >
+                                      <circle cx="50" cy="50" r="48" />
+                                      <circle
+                                        cx="50"
+                                        cy="50"
+                                        r="48"
+                                        pathLength="100"
+                                        strokeDasharray="100"
+                                        strokeDashoffset={
+                                          100 -
+                                          Math.min(
+                                            100,
+                                            (100 * elapsed) /
+                                              data.timer.duration,
+                                          )
+                                        }
+                                      />
+                                    </svg>
+                                  )}
+                                {timerDisplay.split("").map((digit, index) => (
+                                  <span
+                                    key={index + "-" + digit}
+                                    className="clock-digit"
+                                  >
+                                    {digit}
+                                  </span>
+                                ))}
+                              </>
+                            )}
                           </div>
                           {(focusDone || breakDone || isBreak) && (
                             <p>
@@ -1305,7 +1342,11 @@ export default function App() {
                   {overview && (
                     <>
                       <Queue
-                        key={JSON.stringify([tab, libraryProject])}
+                        key={JSON.stringify([
+                          tab,
+                          libraryProject,
+                          queueRevision,
+                        ])}
                         initialProject={libraryProject}
                         openStudio={openStudio}
                         {...{ data, send, setModal, tab, setTab, now, quiet }}
@@ -1325,6 +1366,7 @@ export default function App() {
                   匯出今日紀錄
                 </button>
                 <span className="save-status" role="status">
+                  {saveStatus === "saved" && <Icon name="check" size={14} />}
                   {saveStatus === "saved"
                     ? "已儲存"
                     : saveStatus === "saving"
@@ -1420,6 +1462,7 @@ export default function App() {
                   if (
                     [
                       "projects",
+                      "capacity",
                       "settings",
                       "capture",
                       "closing",
@@ -1462,6 +1505,7 @@ export default function App() {
                 showProject={(project) => {
                   setDeskMode("overview");
                   setTab("tasks");
+                  resetQueue((n) => n + 1);
                   navigate("today", project);
                 }}
                 onClose={close}

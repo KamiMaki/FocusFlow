@@ -144,3 +144,82 @@
     flex-direction: column;
   }
 }
+
+.focus-only .timer:has(.focus-dial) {
+  --diameter: clamp(208px, 30vh, 290px);
+  display: grid;
+  grid-auto-flow: column;
+  place-content: center;
+  width: var(--diameter);
+  height: var(--diameter);
+  margin: auto;
+  position: relative;
+  font-size: calc(var(--diameter) * 0.253);
+}
+.focus-dial {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+.focus-dial circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.58;
+  opacity: 0.15;
+}
+.focus-dial circle + circle {
+  stroke: var(--accent);
+  stroke-width: 1.15;
+  opacity: 0.95;
+  stroke-linecap: round;
+}
+.focus-only .timer-area:has(.focus-dial) {
+  padding: 3px 0;
+}
+.focus-only .timer-area:has(.focus-dial) + progress {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell[data-motion="soft"] .focus-dial circle + circle {
+    transition: stroke-dashoffset 0.9s linear;
+  }
+  .app-shell[data-motion="soft"] .clock-digit {
+    display: inline-block;
+    animation: digit-in 0.22s ease-out;
+  }
+  .app-shell[data-motion="soft"] .save-status svg {
+    animation: desk-appear 0.3s ease-out;
+  }
+  .app-shell[data-motion="soft"] button[aria-busy="true"] {
+    background-image: linear-gradient(
+      105deg,
+      transparent 30%,
+      color-mix(in srgb, var(--accent) 15%, transparent),
+      transparent 70%
+    );
+    background-size: 250% 100%;
+    animation: ai-glow 2.4s linear infinite;
+  }
+  @keyframes digit-in {
+    from {
+      opacity: 0.6;
+      transform: translateY(-0.045em);
+    }
+  }
+  @keyframes ai-glow {
+    to {
+      background-position: -250% 0;
+    }
+  }
+}

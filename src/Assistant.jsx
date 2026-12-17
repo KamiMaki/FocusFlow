@@ -46,6 +46,7 @@ function RequestButton({ path, body, onResult, children, disabled }) {
       <button
         type="button"
         className="secondary"
+        aria-busy={busy}
         disabled={busy || disabled}
         onClick={run}
       >
