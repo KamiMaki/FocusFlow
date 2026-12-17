@@ -1,0 +1,101 @@
+.xp {
+  display: grid;
+  gap: 18px;
+  padding: 24px 0;
+}
+.xp-head,
+.xp-summary,
+.xp-list summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.xp-head h1 {
+  font-size: 23px;
+  margin: 0 auto 0 0;
+}
+.xp-head select {
+  width: 170px;
+}
+.xp-head input {
+  width: 330px;
+}
+.xp-summary {
+  padding: 24px;
+  background: linear-gradient(110deg, var(--selected), var(--surface));
+}
+.xp-summary div {
+  padding-right: 26px;
+  border-right: 1px solid var(--border);
+}
+.xp-summary strong,
+.xp-list strong {
+  display: block;
+  margin-top: 6px;
+}
+.xp-summary strong {
+  font-size: 23px;
+  color: var(--accent);
+}
+.xp-summary p {
+  margin: 0;
+  flex: 1 1 320px;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.xp small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.xp-list {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.xp-list summary {
+  padding: 18px 22px;
+  cursor: pointer;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.xp-list summary:hover {
+  background: var(--hover);
+  border-radius: 14px;
+}
+.xp-list summary::after {
+  content: "＋";
+  color: var(--accent);
+}
+.xp-list details[open] summary::after {
+  content: "－";
+}
+.xp-list summary span {
+  min-width: 95px;
+}
+.xp-list summary span:first-child {
+  flex: 1 1 190px;
+  min-width: 0;
+}
+.xp-list strong {
+  font-size: 16px;
+}
+.xp-body {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 9px;
+  padding: 20px 24px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.xp-body p {
+  white-space: pre-wrap;
+  line-height: 1.7;
+  margin: 0 0 8px;
+}
+.xp-body b {
+  color: var(--accent);
+}
+.xp-body button {
+  justify-self: start;
+}
