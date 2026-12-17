@@ -43,7 +43,7 @@ export function finishCycle(cycle, now, focusSec) {
 
 // Snapshots contain a daily timer total but a cumulative stage log.
 // Only the latest log is needed, while the daily timer totals must be summed.
-function collectTasks(data, live) {
+export function collectTasks(data, live) {
   const totals = new Map();
   const latest = new Map();
   for (const tasks of [

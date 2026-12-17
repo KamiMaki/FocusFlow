@@ -1,0 +1,88 @@
+.load-panel {
+  padding: 18px 22px;
+  font-size: 14px;
+}
+.load-heading,
+.load-numbers,
+.load-items label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.load-heading strong {
+  font-size: 16px;
+}
+.load-heading button {
+  font-size: 14px;
+  gap: 5px;
+}
+.load-numbers {
+  margin: 10px 0;
+  color: var(--muted);
+}
+.load-numbers b {
+  font-weight: 500;
+  color: var(--text);
+  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+}
+.load-meter {
+  display: flex;
+  background: var(--line);
+  border-radius: 8px;
+  height: 6px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.load-meter i {
+  background: var(--accent);
+  flex-shrink: 0;
+}
+.load-meter i + i {
+  background: color-mix(in srgb, var(--accent) 44%, var(--surface));
+}
+.load-panel small,
+.load-items small {
+  font-size: 13px;
+  color: var(--muted);
+  display: block;
+}
+.load-panel p {
+  margin: 10px 0 4px;
+}
+.load-excess {
+  color: var(--accent);
+  font-weight: 600;
+}
+.load-editor .load-panel {
+  border-radius: 14px;
+  background: var(--selected);
+}
+.load-editor .help {
+  margin: 16px 0;
+}
+.load-items {
+  max-height: 35vh;
+  overflow: auto;
+  margin-bottom: 14px;
+}
+.load-items label {
+  border-bottom: 1px solid var(--line);
+  padding: 12px 4px;
+  cursor: pointer;
+  font-size: 15px;
+}
+.load-items input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent);
+}
+.load-items span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.load-items b {
+  font-weight: 500;
+  color: var(--accent);
+}

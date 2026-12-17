@@ -1,3 +1,4 @@
+import { Capacity } from "./Capacity.jsx";
 import { Guide } from "./Guide.jsx";
 import { Modes, Resume } from "./Desk.jsx";
 import { undoFor } from "./undo.js";
@@ -27,7 +28,8 @@ import { Reports, Planner } from "./Assistant.jsx";
 import { Queue, Metadata } from "./Queue.jsx";
 import { History, Artifacts, minutes } from "./History.jsx";
 import { ProjectManager, Settings, Backup } from "./Settings.jsx";
-import { Scenery } from "./Scenery.jsx";
+import { sceneLight } from "./sceneLight.js";
+import { Scenery, EmptyArt } from "./Scenery.jsx";
 import { Search } from "./Search.jsx";
 import { Library } from "./Library.jsx";
 import { Cycle, CycleStats } from "./Cycle.jsx";
@@ -809,6 +811,7 @@ export default function App() {
               <section className="focus-column" aria-label="當前專注">
                 <section className="panel spotlight">
                   <div
+                    data-light={sceneLight(data.settings.sceneLight, now)}
                     data-scene={data.settings.scene || "summit"}
                     data-running={isRunning}
                     className={`focus-card ${focusDone || breakDone ? "end-round" : ""} ${isBreak ? "break-card" : ""}`}
@@ -882,6 +885,7 @@ export default function App() {
                     </div>
                     {!current && !isBreak ? (
                       <div className="focus-empty">
+                        <EmptyArt />
                         <p>加一件小任務，讓接下來的時間有個方向。</p>
                         <button
                           className="primary"
@@ -1300,25 +1304,7 @@ export default function App() {
                         openStudio={openStudio}
                         {...{ data, send, setModal, tab, setTab, now, quiet }}
                       />
-                      <section className="panel budget">
-                        <div>
-                          <h2>今日專注目標</h2>
-                          <button
-                            className="text-button"
-                            onClick={() => setModal({ type: "settings" })}
-                          >
-                            {Math.round(plan.spent)} / {plan.budget} 分鐘
-                          </button>
-                        </div>
-                        <progress
-                          aria-label="今日投入"
-                          max={plan.budget}
-                          value={Math.min(plan.spent, plan.budget)}
-                        />
-                        <p className="help">
-                          全部待辦尚需約 {Math.ceil(plan.remaining)} 分鐘
-                        </p>
-                      </section>
+                      <Capacity {...{ data, now, send, setModal }} />
                     </>
                   )}
                 </div>
@@ -1389,6 +1375,7 @@ export default function App() {
             key={modal.type}
             title={
               {
+                capacity: "安排今天",
                 guide: "使用教學",
                 closing: "收工整理",
                 sessions: modal.project + " · 開發連線",
@@ -1413,6 +1400,9 @@ export default function App() {
             onClose={close}
             wide={["guide", "export", "prompt"].includes(modal.type)}
           >
+            {modal.type === "capacity" && (
+              <Capacity edit {...{ data, now, send, setModal }} />
+            )}
             {modal.type === "guide" && (
               <Guide
                 data={data}

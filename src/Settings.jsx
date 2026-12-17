@@ -217,6 +217,17 @@ export function Settings({ data, send, notice }) {
         </select>
       </label>
       <label>
+        預計收工時間（選填）
+        <input
+          type="time"
+          value={data.settings.finishBy || ""}
+          onChange={(e) => update({ finishBy: e.target.value })}
+        />
+      </label>
+      <p className="help">
+        剩餘專注額度和收工前時間取較短者。留白時只看專注額度。
+      </p>
+      <label>
         外觀
         <select
           value={data.settings.theme}
