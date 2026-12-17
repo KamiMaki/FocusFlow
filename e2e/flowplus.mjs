@@ -115,6 +115,21 @@ try {
   await page.keyboard.press("Control+k");
   await page.getByLabel("工作區搜尋").fill(">");
   await shot("commands");
+  await click("關閉視窗");
+  await command("切換專案 帳務");
+  const filter = page.getByLabel("專案篩選", { exact: true });
+  await filter.selectOption({ label: "訂單服務" });
+  await command("切換專案 帳務");
+  assert.equal(await filter.inputValue(), "帳務");
+  await page.keyboard.press("F1");
+  await page.getByLabel("搜尋使用教學").fill("容量");
+  await click("前往安排今天");
+  await page.getByRole("dialog").getByText("今日容量").waitFor();
+  await click("關閉視窗");
+  await click("今日專注");
+  await click("專注模式");
+  await page.locator(".focus-dial circle").last().waitFor();
+  await shot("focus-dial");
   assert.deepEqual(errors, []);
   console.log("Capacity, commands and snippets passed");
 } finally {

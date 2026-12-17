@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:ui": "node e2e/flow.mjs && node e2e/workspace.mjs && node e2e/board.mjs && node e2e/review.mjs && node e2e/calm.mjs && node e2e/arrival.mjs && node e2e/daybook.mjs && node e2e/timeline.mjs && node e2e/coach.mjs && node e2e/desk.mjs && node e2e/quick.mjs && node e2e/later.mjs && node e2e/reviewqa.mjs",
+    "test:ui": "node e2e/flow.mjs && node e2e/workspace.mjs && node e2e/board.mjs && node e2e/review.mjs && node e2e/calm.mjs && node e2e/arrival.mjs && node e2e/daybook.mjs && node e2e/timeline.mjs && node e2e/coach.mjs && node e2e/desk.mjs && node e2e/quick.mjs && node e2e/later.mjs && node e2e/reviewqa.mjs && node e2e/flowplus.mjs && node e2e/operations.mjs && node e2e/experience.mjs && node e2e/scenery.mjs",
     "test:coverage": "vitest run --coverage --coverage.reporter=text --coverage.include=src/*.js --coverage.include=server/*.js"
   },
   "dependencies": {
