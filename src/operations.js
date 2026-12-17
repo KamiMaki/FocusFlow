@@ -1,6 +1,6 @@
 import { projectRows } from "./board.js";
 import { cycleLabel } from "./cycle.js";
-import { follow, isDeferred } from "./later.js";
+import { dueFollow, follow, isDeferred } from "./later.js";
 const ciNames = {
   pending: "排隊中",
   running: "執行中",
@@ -31,15 +31,15 @@ export function operations(data, now, snapshot) {
         const active =
           task.cycle?.closedAt == null ? task.cycle?.entries?.at(-1) : null;
         const selected = task.id === data.currentId;
-        if (
-          task.done &&
-          !["running", "pending", "failed", "partial"].includes(ci)
-        )
+        const ciIssue = ["failed", "partial", "canceled"].includes(ci);
+        if (task.done && !ciIssue && !["running", "pending"].includes(ci))
           continue;
+        const due = !!dueFollow(task, now);
         if (
           !selected &&
           !active &&
           !ready &&
+          !due &&
           !build &&
           !person &&
           !group.active.includes(task) &&
@@ -53,10 +53,7 @@ export function operations(data, now, snapshot) {
             : active
               ? cycleLabel(task.cycle)
               : build || (selected ? "目前任務" : "進行中");
-        const attention =
-          ready ||
-          ["failed", "partial", "canceled"].includes(ci) ||
-          (person && later.until <= now);
+        const attention = ready || ciIssue || due;
         rows.push({
           task,
           label,
@@ -68,7 +65,10 @@ export function operations(data, now, snapshot) {
             : ready
               ? task.reviewReady.at
               : (active?.at ?? session?.started),
-          until: person ? later.until : null,
+          until:
+            person && !later.dismissedAt
+              ? (later.alertAt ?? later.until)
+              : null,
           page:
             ready ||
             build ||

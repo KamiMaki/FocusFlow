@@ -51,3 +51,28 @@ it("groups active and waiting work, separating idle sessions from review readine
     operations(data, 10, {})[0].rows.find((r) => r.task.id === "b").state,
   ).toBe("狀態未知");
 });
+it("uses follow-up alerts and keeps canceled builds visible after completion", () => {
+  const data = {
+    projects: ["A"],
+    history: [],
+    tasks: [
+      { id: "later", later: { person: "Jim", until: 1, alertAt: 5000000 } },
+      { id: "dismissed", later: { person: "Kim", until: 1, dismissedAt: 2 } },
+      { id: "ai", cycle: { entries: [{ stage: "waiting", at: 1 }] } },
+      { id: "ci", done: true, delivery: { ci: { state: "canceled" } } },
+    ].map((t) => ({ ...t, project: "A" })),
+  };
+  const rows = operations(data, 4000000)[0].rows;
+  expect(
+    rows
+      .filter((r) => r.attention)
+      .map((r) => r.task.id)
+      .sort(),
+  ).toEqual(["ai", "ci"]);
+  expect(rows.find((r) => r.task.id === "later").until).toBe(5000000);
+  expect(rows.find((r) => r.task.id === "dismissed").until).toBeNull();
+  expect(
+    operations(data, 5000000)[0].rows.find((r) => r.task.id === "later")
+      .attention,
+  ).toBe(true);
+});
