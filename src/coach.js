@@ -40,5 +40,8 @@ export function coach(task, memory, draft, estimate, share) {
           ? { count: cases.length, median, p80 }
           : undefined,
     });
-  return { valid, status, tip, prompt, question };
+  const ratio = memory.calibration?.ratio;
+  const calibrated =
+    valid && minutes && ratio ? Math.max(1, Math.round(minutes * ratio)) : null;
+  return { valid, status, tip, prompt, question, calibrated };
 }

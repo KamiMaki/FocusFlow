@@ -56,3 +56,14 @@ it("only sends aggregate metrics when opted in and preserves unrelated drafts", 
   expect(state.tasks[0].questionDraft).toBe("還沒寫完");
   expect(state.tasks[0].thoughts.at(-1).answer).toBe("先拆成兩次");
 });
+
+it("keeps calibration hints local and only offers a ratio from confirmed cases", () => {
+  const learned = {
+    ...memory,
+    calibration: { ratio: 1.5, count: 3, returned: 2 },
+  };
+  const advice = coach(task, learned, "草稿", 40, true);
+  expect(advice.calibrated).toBe(60);
+  expect(advice.prompt).not.toContain("ratio");
+  expect(assess(60).calibrated).toBeNull();
+});

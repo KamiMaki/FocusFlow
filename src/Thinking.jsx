@@ -334,6 +334,20 @@ function Workspace({ match, task, data, send, now = Date.now() }) {
               )}
             </div>
             <p>{advice.tip}</p>
+            {advice.calibrated && (
+              <p>
+                過去 {memory.calibration.count} 份相似計畫，實際投入為估時的{" "}
+                {memory.calibration.ratio.toFixed(2)} 倍（中位數）。這次可預留約{" "}
+                {advice.calibrated} 分鐘。
+                {advice.calibrated > 120 && "建議先拆成可獨立驗收的成果。"}
+              </p>
+            )}
+            {memory.calibration.returned > 0 && (
+              <p>
+                有 {memory.calibration.returned}{" "}
+                件曾退回，請在下方「相似經驗」核對原因。
+              </p>
+            )}
             <small>送出任務標題、計畫草稿與填寫的估時。不含其他對話。</small>
             <div className="think-row">
               {memory.median !== null && (
@@ -494,6 +508,9 @@ function Workspace({ match, task, data, send, now = Date.now() }) {
               {c.at && " · " + new Date(c.at).toLocaleDateString("zh-TW")}
             </small>
             {c.lesson && <p>{c.lesson}</p>}
+            {c.returns.map((text, i) => (
+              <p key={i}>退回原因 · {text}</p>
+            ))}
           </article>
         ))}
       </details>

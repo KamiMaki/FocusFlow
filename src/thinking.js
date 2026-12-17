@@ -1,3 +1,4 @@
+import { evidence, calibration } from "./experience.js";
 import { newId, transition } from "./model.js";
 
 function sharedTopic(a, b) {
@@ -10,46 +11,22 @@ function sharedTopic(a, b) {
 }
 
 export function experience(data, task) {
-  const totals = new Map(),
-    tasks = new Map();
-  for (const list of [data.tasks, ...data.history.map((d) => d.tasks || [])]) {
-    for (const item of list) {
-      if (!tasks.has(item.id)) tasks.set(item.id, item);
-      totals.set(item.id, (totals.get(item.id) || 0) + (item.totalSec || 0));
-    }
-  }
   const cases = [];
-  for (const item of tasks.values()) {
-    const seconds = totals.get(item.id);
+  for (const item of evidence(data)) {
     if (
-      !item.done ||
       item.id === task.id ||
-      (item.boardProject ?? item.project) !== task.project ||
-      (item.kind || "工作") !== task.kind ||
-      !(
-        item.review?.acceptedAt ||
-        item.cycle?.deliveredAt ||
-        item.delivery?.at
-      ) ||
-      !(seconds > 0)
+      item.project !== task.project ||
+      item.kind !== (task.kind || "工作")
     )
       continue;
     const reason = sharedTopic(task, item);
-    if (reason)
-      cases.push({
-        id: item.id,
-        title: item.title,
-        minutes: Math.max(1, Math.round(seconds / 60)),
-        reason,
-        lesson: item.adjust || item.summary || "",
-        at: item.completedAt,
-      });
+    if (reason) cases.push({ ...item, reason });
   }
-  cases.sort((a, b) => (b.at || 0) - (a.at || 0));
   const mins = cases.map((c) => c.minutes).sort((a, b) => a - b);
   const n = mins.length;
   return {
     cases,
+    calibration: calibration(cases),
     median:
       n < 3
         ? null
