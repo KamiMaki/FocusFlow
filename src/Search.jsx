@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useEffect, useRef } from "react";
 import { displayTitle, findDocuments } from "./library.js";
 import { orderedTasks } from "./ordering.js";
+import { isWaiting } from "./model.js";
 import { Icon } from "./Icon.jsx";
 
 export function Search({
@@ -10,12 +11,75 @@ export function Search({
   setModal,
   openStudio,
   onClose,
+  notice,
+  showProject,
 }) {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const [pending, setPending] = useState(null);
   const list = useRef(null);
+  const input = useRef(null);
+  const commanding = query.trimStart().startsWith(">");
   const items = useMemo(() => {
+    if (commanding) {
+      const terms = query
+        .trimStart()
+        .slice(1)
+        .trim()
+        .toLowerCase()
+        .split(/\s+/);
+      const task = data.tasks.find((t) => t.id === data.currentId && !t.done);
+      const commands = [
+        ["新增任務", "task", "plus"],
+        ["快速記下", "capture", "ideas"],
+        ["安排今天", "capacity", "tasks"],
+        ...(data.timer.running && data.timer.phase === "focus"
+          ? [["暫停專注", "pause", "pause"]]
+          : !data.timer.running &&
+              task &&
+              !isWaiting(task) &&
+              task.cycle?.entries?.at(-1)?.stage !== "ready" &&
+              data.timer.phase === "focus"
+            ? [["開始專注", "start", "play"]]
+            : []),
+        ["今日專注", "today", "focus"],
+        ["專案看板", "board", "board"],
+        ["開發台", "operations", "code"],
+        ["文件庫", "library", "note"],
+        ["經驗庫", "experience", "spark"],
+        ["工作報表", "reports", "reports"],
+        ["收工整理", "closing", "moon"],
+        ["偏好設定", "settings", "settings"],
+        ["使用教學", "guide", "help"],
+      ].map(([title, id, icon]) => ({
+        type: "指令",
+        title,
+        item: { id },
+        icon,
+      }));
+      const snippets = data.documents
+        .filter((d) => d.favorite && !d.archived && d.body.trim())
+        .map((item) => ({
+          type: "片段",
+          title: "複製 " + displayTitle(item),
+          item,
+          icon: "note",
+        }));
+      const projects = data.projects.map((project) => ({
+        type: "專案",
+        title: "切換專案 " + project,
+        item: { id: project },
+        icon: "board",
+      }));
+      return [...commands, ...snippets, ...projects].filter((row) =>
+        terms.every((t) =>
+          [row.title, row.item.project, ...(row.item.tags || [])]
+            .join(" ")
+            .toLowerCase()
+            .includes(t),
+        ),
+      );
+    }
     const terms = query.trim().toLowerCase().split(/\s+/);
     const matches = (t) => {
       const text = [
@@ -102,6 +166,47 @@ export function Search({
   function open(row) {
     if (!row) return;
     const { item, type } = row;
+    if (type === "片段") {
+      navigator.clipboard?.writeText(item.body).then(
+        () => notice("已複製片段"),
+        () => {
+          navigate("library", "", item.id);
+          notice("無法自動複製，請在文件中手動複製。");
+        },
+      );
+      if (!navigator.clipboard) {
+        navigate("library", "", item.id);
+        notice("請在文件中手動複製。");
+      }
+      onClose();
+      return;
+    }
+    if (type === "專案") {
+      onClose();
+      showProject(item.id);
+      return;
+    }
+    if (type === "指令") {
+      if (
+        [
+          "task",
+          "capture",
+          "capacity",
+          "settings",
+          "guide",
+          "closing",
+        ].includes(item.id)
+      )
+        return setModal({ type: item.id });
+      onClose();
+      if (item.id === "start" || item.id === "pause") {
+        send({ type: item.id, reason: "手動暫停" });
+        return;
+      }
+      if (item.id === "today") showProject("");
+      else navigate(item.id);
+      return;
+    }
     if (row.match) {
       onClose();
       openStudio(item, "plan", row.match);
@@ -136,6 +241,7 @@ export function Search({
   return (
     <>
       <input
+        ref={input}
         autoFocus
         type="search"
         aria-label="工作區搜尋"
@@ -161,7 +267,21 @@ export function Search({
         }}
       />
       <p className="help">
-        也能查找歷次討論和計畫，查看時不中斷計時。用 ↑ ↓ 選擇，Enter 開啟。
+        <button
+          type="button"
+          className="text-button"
+          onClick={() => {
+            setIndex(0);
+            setQuery(commanding ? "" : ">");
+            input.current.focus();
+          }}
+        >
+          {commanding ? "返回搜尋" : "切換指令"}
+        </button>
+        {commanding
+          ? "輸入指令或「複製」找收藏片段。"
+          : "輸入 > 執行指令，也能查找歷次討論與計畫。"}{" "}
+        ↑ ↓ 選擇，Enter 開啟。
       </p>
       <div className="search-results" ref={list}>
         {items.map((row, i) => (
@@ -178,11 +298,15 @@ export function Search({
                 <span className="match-excerpt">{row.excerpt}</span>
               )}
             </strong>
-            <small>{row.item.project || "未分類"}</small>
+            <small>{row.item.project || (commanding ? "↵" : "未分類")}</small>
           </button>
         ))}
         {!items.length && (
-          <p className="empty-copy">沒有符合的項目，試試專案名稱或 #標籤。</p>
+          <p className="empty-copy">
+            {commanding
+              ? "沒有符合的指令，請試「新增」或「切換」。"
+              : "沒有符合的項目，試試專案名稱或 #標籤。"}
+          </p>
         )}
       </div>
     </>

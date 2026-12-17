@@ -12,6 +12,8 @@ import "./library.css";
 
 const kinds = [
   "一般筆記",
+  "程式片段",
+  "Prompt",
   "測試案例",
   "開發計畫",
   "審查紀錄",
@@ -136,6 +138,17 @@ function Editor({ doc, projects, model, update, saveStatus, archive }) {
                 : "尚未儲存"}{" "}
           · {timestamp.format(doc.updatedAt)}
         </span>
+        {!readonly && (
+          <button
+            className="text-button"
+            title="收藏後，按 Ctrl + K 輸入 >複製 就可取用內文"
+            aria-pressed={!!doc.favorite}
+            onClick={() => update({ favorite: !doc.favorite })}
+          >
+            <span aria-hidden="true">{doc.favorite ? "★" : "☆"}</span>
+            {doc.favorite ? "已收藏片段" : "收藏片段"}
+          </button>
+        )}
         <button className="text-button" onClick={archive}>
           {readonly ? "還原文件" : "封存文件"}
         </button>
@@ -309,10 +322,14 @@ export function Library({
   const [query, search] = useState("");
   const [project, filterProject] = useState(initialProject);
   const [kind, filterKind] = useState("");
+  const [favorites, onlyFavorites] = useState(false);
   const [archived, showArchive] = useState(false);
   const matches = useMemo(
-    () => findDocuments(docs, { query, kind, project, archived }),
-    [docs, query, kind, project, archived],
+    () =>
+      findDocuments(docs, { query, kind, project, archived }).filter(
+        (d) => !favorites || d.favorite,
+      ),
+    [docs, query, kind, project, archived, favorites],
   );
   const doc = docs.find((d) => d.id === id) || matches[0];
   function open(id) {
@@ -339,6 +356,7 @@ export function Library({
     send({ type: "patch", patch: { documents: [item, ...docs] } });
     search("");
     showArchive(false);
+    onlyFavorites(false);
     open(item.id);
     requestAnimationFrame(() =>
       document.querySelector(".library-body")?.focus({ preventScroll: true }),
@@ -404,6 +422,18 @@ export function Library({
             </select>
           </div>
           <div className="library-row">
+            {!archived && (
+              <button
+                className="text-button"
+                aria-pressed={favorites}
+                onClick={() => {
+                  onlyFavorites(!favorites);
+                  select(null);
+                }}
+              >
+                {favorites ? "查看全部" : "只看收藏"}
+              </button>
+            )}
             <span className="muted grow">
               {archived ? "封存" : "最近更新"} · {matches.length} 份
             </span>
@@ -411,6 +441,7 @@ export function Library({
               className="text-button"
               onClick={() => {
                 showArchive(!archived);
+                onlyFavorites(false);
                 select(null);
               }}
             >
@@ -424,7 +455,10 @@ export function Library({
                 aria-pressed={d.id === doc?.id}
                 onClick={() => open(d.id)}
               >
-                <strong>{displayTitle(d)}</strong>
+                <strong>
+                  {d.favorite && <span aria-hidden="true">★ </span>}
+                  {displayTitle(d)}
+                </strong>
                 <span>
                   {d.project} · {d.kind}
                 </span>
@@ -435,11 +469,13 @@ export function Library({
             ))}
             {!matches.length && (
               <p className="help">
-                {query || kind || project
-                  ? "沒有符合條件的文件。"
-                  : archived
-                    ? "沒有封存的文件。"
-                    : "建立第一份文件，內容會自動儲存。"}
+                {favorites
+                  ? "沒有符合的收藏。開啟文件後按「收藏片段」。"
+                  : query || kind || project
+                    ? "沒有符合條件的文件。"
+                    : archived
+                      ? "沒有封存的文件。"
+                      : "建立第一份文件，內容會自動儲存。"}
               </p>
             )}
           </div>

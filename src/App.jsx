@@ -1,3 +1,5 @@
+import { Operations } from "./Operations.jsx";
+import { Experience } from "./Experience.jsx";
 import { Capacity } from "./Capacity.jsx";
 import { Guide } from "./Guide.jsx";
 import { Modes, Resume } from "./Desk.jsx";
@@ -495,7 +497,9 @@ export default function App() {
         )}
       </div>
     );
-  const retrospect = ["history", "reports", "cycle"].includes(view);
+  const retrospect = ["history", "reports", "cycle", "experience"].includes(
+    view,
+  );
   const reading = studio && data.tasks.find((t) => t.id === studio.id);
   const current = data.tasks.find((t) => t.id === data.currentId && !t.done);
   const step = current?.stepDraft || "";
@@ -599,6 +603,7 @@ export default function App() {
           {[
             ["today", "今日專注", "focus"],
             ["board", "專案看板", "board"],
+            ["operations", "開發台", "code"],
             ["library", "文件庫", "note"],
             ["history", "回顧", "history"],
           ].map(([id, name, icon]) => (
@@ -708,6 +713,7 @@ export default function App() {
           {[
             ["history", "歷史回顧", "history"],
             ["cycle", "開發統計", "code"],
+            ["experience", "經驗庫", "spark"],
             ["reports", "工作報表", "reports"],
           ].map(([id, title, icon]) => (
             <button
@@ -1299,7 +1305,7 @@ export default function App() {
                   {overview && (
                     <>
                       <Queue
-                        key={tab}
+                        key={JSON.stringify([tab, libraryProject])}
                         initialProject={libraryProject}
                         openStudio={openStudio}
                         {...{ data, send, setModal, tab, setTab, now, quiet }}
@@ -1328,6 +1334,8 @@ export default function App() {
               </footer>
             )}
           </>
+        ) : view === "operations" ? (
+          <Operations {...{ data, send, now, openStudio, setModal }} />
         ) : view === "board" ? (
           <Board
             openStudio={openStudio}
@@ -1345,6 +1353,8 @@ export default function App() {
             initialProject={libraryProject}
             {...{ data, send, now, saveStatus }}
           />
+        ) : view === "experience" ? (
+          <Experience {...{ data, send, now, openStudio }} />
         ) : view === "cycle" ? (
           <CycleStats data={data} now={now} />
         ) : view === "reports" ? (
@@ -1448,6 +1458,12 @@ export default function App() {
             {modal.type === "search" && (
               <Search
                 {...{ data, navigate, send, setModal, openStudio }}
+                notice={setToast}
+                showProject={(project) => {
+                  setDeskMode("overview");
+                  setTab("tasks");
+                  navigate("today", project);
+                }}
                 onClose={close}
               />
             )}
