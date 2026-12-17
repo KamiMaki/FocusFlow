@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { azureWorkItem } from "./azure.js";
 import {
   chamberSessions,
+  sessionStates,
   chamberModels,
   checkConnections,
 } from "./connections.js";
@@ -163,6 +164,15 @@ export function openCodeAPI(run = runCLI) {
     }
     if (!sameOrigin(req))
       return reply(403, { error: "請從本機 FocusFlow 開啟。" });
+    if (req.method === "GET" && req.url === "/session-states") {
+      try {
+        return reply(200, await sessionStates());
+      } catch {
+        return reply(502, {
+          error: "無法讀取 OpenChamber 狀態，請檢查本機 5678、登入及版本。",
+        });
+      }
+    }
     try {
       if (req.method === "GET" && req.url === "/connections")
         return reply(200, await checkConnections(run));

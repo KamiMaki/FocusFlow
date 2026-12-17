@@ -2,6 +2,23 @@ const base = "http://127.0.0.1:5678";
 
 class LoginRequired extends Error {}
 
+export async function sessionStates(request = read) {
+  const { sessions, complete } = await request("/api/sessions/status");
+  if (!sessions || typeof sessions !== "object" || Array.isArray(sessions))
+    throw new Error("Invalid snapshot");
+  const statuses = Object.create(null);
+  for (const [id, value] of Object.entries(sessions)) {
+    if (!["idle", "busy", "retry"].includes(value?.status)) continue;
+    statuses[id] = {
+      status: value.status,
+      started: Number.isFinite(value.turnStartedAt)
+        ? value.turnStartedAt
+        : null,
+    };
+  }
+  return { statuses, complete: complete === true };
+}
+
 async function read(path) {
   const response = await fetch(base + path, {
     redirect: "manual",

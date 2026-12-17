@@ -1,0 +1,65 @@
+.ops {
+  padding-top: 26px;
+}
+.ops header,
+.ops label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.ops header h1,
+.ops header h2 {
+  font-size: 23px;
+  margin: 0;
+}
+.ops header h2 {
+  font-size: 17px;
+}
+.ops label,
+.ops section header button {
+  margin-left: auto;
+  font-size: 14px;
+}
+.ops input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+.ops section {
+  padding: 14px 24px;
+  margin: 16px 0;
+}
+.ops article {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) 1fr 1fr 1.2fr auto;
+  gap: 18px;
+  padding: 14px 0;
+  align-items: center;
+  font-size: 14px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.ops article strong {
+  font-size: 15px;
+}
+.ops article small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.ops article a,
+.ops [data-attention="true"] {
+  color: var(--accent);
+}
+.ops [data-attention="true"] {
+  background: var(--selected);
+  padding: 7px 11px;
+  border-radius: 10px;
+  width: fit-content;
+}
+.ops article a {
+  text-decoration: none;
+}
+.ops article a:hover {
+  text-decoration: underline;
+}
