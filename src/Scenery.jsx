@@ -1,3 +1,4 @@
+import { phases, sceneLight } from "./sceneLight.js";
 import React, { memo, useId } from "react";
 import { Lake } from "./Lake.jsx";
 
@@ -172,6 +173,66 @@ export function SceneryPicker({ settings, update }) {
           </button>
         ))}
       </div>
+      <label className="scene-light">
+        場景光線
+        <select
+          aria-label="場景光線"
+          disabled={settings.scene === "plain"}
+          value={
+            settings.sceneLight === "auto"
+              ? "auto"
+              : sceneLight(settings.sceneLight)
+          }
+          onChange={(e) => update({ sceneLight: e.target.value })}
+        >
+          <option value="original">原色</option>
+          <option value="auto">跟隨本機時間</option>
+          {phases.slice(1).map(([key, name]) => (
+            <option value={key} key={key}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {settings.sceneLight === "auto" && settings.scene !== "plain" && (
+        <small>
+          清晨 05 時 · 上午 08 時 · 午後 12 時 · 傍晚 17 時 · 夜間 19 時
+        </small>
+      )}
     </section>
+  );
+}
+
+export function EmptyArt() {
+  return (
+    <svg
+      viewBox="0 0 150 66"
+      aria-hidden="true"
+      className="empty-art"
+      width="124"
+      height="55"
+    >
+      <circle cx="109" cy="29" r="22" fill="var(--ff-sun)" opacity=".75" />
+      <path
+        d="M5 50Q20 36 30 39L65 47L95 33L123 44L147 50Z"
+        fill="var(--ff-fuji)"
+        opacity=".25"
+      />
+      <g
+        stroke="var(--accent)"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.2"
+      >
+        <path
+          d="M10 29Q4 5 26 15T45 23T26 22T56 29"
+          fill="none"
+          strokeDasharray="2 4"
+        />
+        <path d="M48 22L99 7L76 40L67 29Z" fill="var(--surface)" />
+        <path d="M67 29L99 7L61 25L62 35Z" fill="var(--selected)" />
+        <path d="M4 51h137m-108 5h33m-9 5h33m-2-5h21" opacity=".5" />
+      </g>
+    </svg>
   );
 }

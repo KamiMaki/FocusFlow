@@ -226,3 +226,112 @@
 .app-shell[data-motion="still"] button:hover:enabled {
   transform: none;
 }
+
+.scene-picker .scene-light {
+  justify-content: space-between;
+  color: var(--secondary);
+}
+.scene-light select {
+  width: auto;
+  min-width: 55%;
+  font-size: 14px;
+}
+.scene-picker small {
+  color: var(--muted);
+  line-height: 1.65;
+}
+.empty-art {
+  display: block;
+  margin: 0 auto 5px;
+}
+.workspace:not(.focus-only) .empty-art {
+  margin-left: 0;
+}
+[data-light="dawn"] {
+  --sky: #2b3f55;
+  --mist: #937b78;
+  --orb: #ffe5ba;
+}
+[data-light="morning"] {
+  --sky: #193b52;
+  --mist: #527f93;
+  --orb: #ffefce;
+}
+[data-light="afternoon"] {
+  --sky: #293f51;
+  --mist: #5d7987;
+  --orb: #fff7de;
+}
+[data-light="dusk"] {
+  --sky: #332f52;
+  --mist: #a57681;
+  --orb: #ffdbb0;
+}
+[data-light="night"] {
+  --sky: #12223a;
+  --mist: #425681;
+  --orb: #e7f3ff;
+}
+[data-theme="light"] [data-light="dawn"] {
+  --sky: #e2ebf2;
+  --mist: #ffe0bd;
+}
+[data-theme="light"] [data-light="morning"] {
+  --sky: #d5eefe;
+  --mist: #fcf9e9;
+}
+[data-theme="light"] [data-light="afternoon"] {
+  --sky: #d8e6ed;
+  --mist: #edf1ed;
+}
+[data-theme="light"] [data-light="dusk"] {
+  --sky: #e6e4f3;
+  --mist: #ffc9b1;
+}
+[data-theme="light"] [data-light="night"] {
+  --sky: #d5e3f3;
+  --mist: #a5b8d6;
+}
+.focus-card[data-light]:not([data-light="original"]) {
+  --water: color-mix(in srgb, var(--mist) 48%, var(--sky));
+  --ff-air: color-mix(in srgb, var(--sky) 72%, var(--ridge));
+  --ff-haze: var(--mist);
+  --ff-water: var(--water);
+  --ff-sun: var(--orb);
+  --ff-cloud: color-mix(in srgb, var(--mist) 74%, var(--sky));
+}
+.focus-card[data-light="night"] .stars {
+  opacity: 0.9;
+}
+.focus-card:is(
+    [data-light="morning"],
+    [data-light="afternoon"],
+    [data-light="dawn"]
+  )
+  .stars {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell[data-motion="soft"] .focus-card[data-running="true"] .lake-glints {
+    animation: glints 12s ease-in-out infinite alternate;
+  }
+  .app-shell[data-motion="soft"]
+    .focus-card[data-running="true"][data-light="night"]
+    .stars {
+    animation: night-light 9s ease-in-out infinite alternate;
+  }
+  .app-shell[data-motion="soft"] .focus-card .lake stop {
+    transition: stop-color 1.4s ease;
+  }
+  @keyframes glints {
+    to {
+      transform: translateX(-7px);
+      opacity: 0.68;
+    }
+  }
+  @keyframes night-light {
+    to {
+      opacity: 0.52;
+    }
+  }
+}

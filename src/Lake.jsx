@@ -88,18 +88,20 @@ export const Lake = React.memo(function Lake() {
           opacity={0.25 * noise(i + 27)}
         />
       ))}
-      {range(25, (i) => (
-        <rect
-          key={i}
-          x={740 + noise(i + 35) * 42}
-          y={360 + i * 3}
-          width={noise(i + 93) * 58}
-          height="2"
-          rx="1"
-          fill="var(--orb)"
-          opacity={0.34 - i * 0.012}
-        />
-      ))}
+      <g className="lake-glints">
+        {range(25, (i) => (
+          <rect
+            key={i}
+            x={740 + noise(i + 35) * 42}
+            y={360 + i * 3}
+            width={noise(i + 93) * 58}
+            height="2"
+            rx="1"
+            fill="var(--orb)"
+            opacity={0.34 - i * 0.012}
+          />
+        ))}
+      </g>
       {[0, 1].map((side) => (
         <g
           key={side}
